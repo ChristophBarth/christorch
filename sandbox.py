@@ -1,4 +1,4 @@
-from src.tensor.tensor import Tensor
+from tensor import Tensor
 
 if __name__ == "__main__":
 
