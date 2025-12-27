@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Optional, Tuple, Union
+
+import numpy as np
+
+ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
+
+
+def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
+    """Convert supported inputs to a numpy array."""
+    if isinstance(x, Tensor):
+        arr = x.data
+    else:
+        arr = np.asarray(x)
+    if dtype is not None:
+        arr = arr.astype(dtype, copy=False)
+    return arr
+
+
+@dataclass
+class Tensor:
+    """
+    Minimal Tensor wrapper around numpy.ndarray.
+    """
+
+    data: np.ndarray
+
+    def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False):
+        arr = _to_numpy(data, dtype=dtype)
+        self.data = arr.copy() if copy else arr
+
+    # ---- basic properties ----
+    @property
+    def shape(self) -> Tuple[int, ...]:
+        return self.data.shape
+
+    @property
+    def ndim(self) -> int:
+        return self.data.ndim
+
+    @property
+    def dtype(self) -> np.dtype:
+        return self.data.dtype
+
+    @property
+    def size(self) -> int:
+        return self.data.size
+
+    def numpy(self) -> np.ndarray:
+        """Return the underlying numpy array (no copy)."""
+        return self.data
+
+    def copy(self) -> 'Tensor':
+        return Tensor(self.data.copy())
+
+    # ---- representation ----
+    def __repr__(self) -> str:
+        return f'Tensor(shape={self.shape}, dtype={self.dtype}, data={self.data})'
+
+    # ---- indexing ----
+    def __getitem__(self, idx: Any) -> 'Tensor':
+        return Tensor(self.data[idx])
+
+    def __setitem__(self, idx: Any, value: ArrayLike) -> None:
+        self.data[idx] = _to_numpy(value)
+
+    # ---- fix ----#
+    # following code is a fix such that np.array @ Tensor -> Tensor (other ops as well)
+    # array priority makes python use Tensor.rmatmul instead of np.array.matmul
+    # this is not perfectly reliable, defining __array__ makes it possible for numpy
+    # to use its own matmul on a Tensor but this would return a np.array
+    __array_priority__ = 1000
+
+    def __array__(self, dtype=None):
+        return self.data.astype(dtype, copy=False) if dtype is not None else self.data
+
+    # ---- reshaping / views ----
+    def reshape(self, *shape: int) -> 'Tensor':
+        return Tensor(self.data.reshape(*shape))
+
+    def transpose(self, *axes: int) -> 'Tensor':
+        return Tensor(self.data.transpose(*axes))
+
+    @property
+    def T(self) -> 'Tensor':
+        return Tensor(self.data.T)
+
+    # ---- reductions ----
+    def sum(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
+        return Tensor(self.data.sum(axis=axis, keepdims=keepdims))
+
+    def mean(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
+        return Tensor(self.data.mean(axis=axis, keepdims=keepdims))
+
+    # ---- elementwise ops ----
+    def __add__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(self.data + _to_numpy(other))
+
+    def __radd__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(_to_numpy(other) + self.data)
+
+    def __sub__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(self.data - _to_numpy(other))
+
+    def __rsub__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(_to_numpy(other) - self.data)
+
+    def __mul__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(self.data * _to_numpy(other))
+
+    def __rmul__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(_to_numpy(other) * self.data)
+
+    def __truediv__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(self.data / _to_numpy(other))
+
+    def __rtruediv__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(_to_numpy(other) / self.data)
+
+    def __neg__(self) -> 'Tensor':
+        return Tensor(-self.data)
+
+    # ---- matrix multiply ----
+    def __matmul__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(self.data @ _to_numpy(other))
+
+    def __rmatmul__(self, other: ArrayLike) -> 'Tensor':
+        return Tensor(_to_numpy(other) @ self.data)
+
+    # ---- simple ufunc-style methods ----
+    def exp(self) -> 'Tensor':
+        return Tensor(np.exp(self.data))
+
+    def log(self) -> 'Tensor':
+        return Tensor(np.log(self.data))
+
+    def relu(self) -> 'Tensor':
+        return Tensor(np.maximum(self.data, 0))
+
+    # ---- constructors ----
+    @staticmethod
+    def zeros(*shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        return Tensor(np.zeros(shape, dtype=dtype))
+
+    @staticmethod
+    def ones(*shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        return Tensor(np.ones(shape, dtype=dtype))
+
+    @staticmethod
+    def randn(*shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None) -> 'Tensor':
+        rng = np.random.default_rng(seed)
+        arr = rng.standard_normal(size=shape)
+        if dtype is not None:
+            arr = arr.astype(dtype)
+        return Tensor(arr)

@@ -8,6 +8,17 @@ dependencies = [
     'numpy'
 ]
 
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+
 [project.optional-dependencies]
 dev = ["pre-commit", "ruff", "pytest", "coverage", "pytest-cov"]
 
@@ -17,7 +28,7 @@ line-length = 120
 [tool.ruff.lint]
 # E,F: pycodestyle/pyflakes; I: import order; B: bugbear
 select = ["E", "F", "I", "B"]
-ignore = []
+ignore = ["E501"]
 
 [tool.ruff.format]
 # you can remove preview if you want only stable formatting rules
