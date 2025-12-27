@@ -23,7 +23,6 @@ def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
 class Tensor:
     """
     Minimal Tensor wrapper around numpy.ndarray.
-    No autodiff, no computation graph.
     """
 
     data: np.ndarray
