@@ -66,6 +66,16 @@ class Tensor:
     def __setitem__(self, idx: Any, value: ArrayLike) -> None:
         self.data[idx] = _to_numpy(value)
 
+    # ---- fix ----#
+    # following code is a fix such that np.array @ Tensor -> Tensor (other ops as well)
+    # array priority makes python use Tensor.rmatmul instead of np.array.matmul
+    # this is not perfectly reliable, defining __array__ makes it possible for numpy
+    # to use its own matmul on a Tensor but this would return a np.array
+    __array_priority__ = 1000
+
+    def __array__(self, dtype=None):
+        return self.data.astype(dtype, copy=False) if dtype is not None else self.data
+
     # ---- reshaping / views ----
     def reshape(self, *shape: int) -> 'Tensor':
         return Tensor(self.data.reshape(*shape))
