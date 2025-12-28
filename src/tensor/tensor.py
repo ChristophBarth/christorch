@@ -89,7 +89,9 @@ class Tensor:
 
     @property
     def T(self) -> 'Tensor':
-        return Tensor(self.data.T)
+        # reverse all axes (matches numpy convention)
+        axes = tuple(reversed(range(self.data.ndim)))
+        return self.transpose(*axes)
 
     # ---- reductions ----
     def sum(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
