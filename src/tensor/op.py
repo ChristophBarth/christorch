@@ -22,8 +22,10 @@ class OP:
 
         return out
 
+    @staticmethod
     def forward(self):
         raise NotImplementedError
 
+    @staticmethod
     def backward(self):
         raise NotImplementedError
