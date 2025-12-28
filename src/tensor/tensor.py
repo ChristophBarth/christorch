@@ -26,10 +26,12 @@ class Tensor:
     """
 
     data: np.ndarray
+    requires_grad: bool
 
-    def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False):
+    def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=True):
         arr = _to_numpy(data, dtype=dtype)
         self.data = arr.copy() if copy else arr
+        self.requires_grad = requires_grad
 
     # ---- basic properties ----
     @property
@@ -52,8 +54,8 @@ class Tensor:
         """Return the underlying numpy array (no copy)."""
         return self.data
 
-    def copy(self) -> 'Tensor':
-        return Tensor(self.data.copy())
+    def copy(self, requires_grad: bool | None = None) -> 'Tensor':
+        return Tensor(self.data.copy(), requires_grad=self.requires_grad if requires_grad is None else requires_grad)
 
     # ---- representation ----
     def __repr__(self) -> str:
