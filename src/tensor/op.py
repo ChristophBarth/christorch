@@ -1,4 +1,5 @@
-from typing import TYPE_CHECKING, Union
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Tuple, Type, Union
 
 import numpy as np
 
@@ -8,6 +9,12 @@ if TYPE_CHECKING:
     from .tensor import Tensor  # for type hints only
 
 ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
+
+
+@dataclass
+class AutogradContext:
+    op: Type['OP']
+    parents: Tuple['Tensor', ...]
 
 
 class OP:
@@ -20,9 +27,15 @@ class OP:
             return x if isinstance(x, Tensor) else Tensor(x)
 
         tensors = tuple(to_tensor(a) for a in args)
+        autograd_ctx = AutogradContext(cls, tensors)
+
         out_data = cls.forward(*(t.data for t in tensors), **kwargs)
-        out_requires_grad = any(t.requires_grad for t in tensors) and is_recording_grad()
-        out = Tensor(out_data, requires_grad=out_requires_grad)
+
+        requires_grad = any(t.requires_grad for t in tensors) and is_recording_grad()
+        out = Tensor(out_data, requires_grad=requires_grad)
+
+        if requires_grad:
+            out._autograd_ctx = autograd_ctx
 
         return out
 

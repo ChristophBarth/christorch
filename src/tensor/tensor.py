@@ -5,6 +5,7 @@ from typing import Any, Optional, Tuple, Union
 
 import numpy as np
 
+from .op import AutogradContext
 from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
 
 ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
@@ -37,6 +38,7 @@ class Tensor:
 
     data: np.ndarray
     requires_grad: bool
+    _autograd_ctx: AutogradContext | None
 
     def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=True):
         arr = _to_numpy(data, dtype=dtype)
