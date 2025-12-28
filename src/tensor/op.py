@@ -23,9 +23,9 @@ class OP:
         return out
 
     @staticmethod
-    def forward(self):
+    def forward(*xs: np.ndarray, **kwargs):
         raise NotImplementedError
 
     @staticmethod
-    def backward(self):
+    def backward(grad_out: np.ndarray):
         raise NotImplementedError
