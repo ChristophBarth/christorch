@@ -21,6 +21,14 @@ def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
     return arr
 
 
+def _normalize_axis(axis, ndim):
+    if axis is None:
+        return None
+    if isinstance(axis, int):
+        axis = (axis,)
+    return tuple(ax % ndim for ax in axis)
+
+
 @dataclass
 class Tensor:
     """
@@ -99,7 +107,19 @@ class Tensor:
 
     # TODO: implement this using self.sum / n...
     def mean(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
-        return Tensor(self.data.mean(axis=axis, keepdims=keepdims))
+        # compute sum over axis
+        s = Sum.apply(self, axis=axis, keepdims=keepdims)
+
+        # count how many entries are reduced
+        if axis is None:
+            n = self.data.size
+        else:
+            axis_tuple = _normalize_axis(axis, self.data.ndim)
+            n = 1
+            for ax in axis_tuple:
+                n *= self.data.shape[ax]
+
+        return s / n
 
     # ---- elementwise ops ----
     def __add__(self, other: ArrayLike) -> 'Tensor':
