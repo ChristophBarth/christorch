@@ -5,7 +5,7 @@ from typing import Any, Optional, Tuple, Union
 
 import numpy as np
 
-from .ops import Add
+from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
 
 ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
 
@@ -82,10 +82,10 @@ class Tensor:
 
     # ---- reshaping / views ----
     def reshape(self, *shape: int) -> 'Tensor':
-        return Tensor(self.data.reshape(*shape))
+        return Reshape.apply(self, *shape)
 
     def transpose(self, *axes: int) -> 'Tensor':
-        return Tensor(self.data.transpose(*axes))
+        return Transpose.apply(self, *axes)
 
     @property
     def T(self) -> 'Tensor':
@@ -93,8 +93,9 @@ class Tensor:
 
     # ---- reductions ----
     def sum(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
-        return Tensor(self.data.sum(axis=axis, keepdims=keepdims))
+        return Sum.apply(self, axis=axis, keepdims=keepdims)
 
+    # TODO: implement this using self.sum / n...
     def mean(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
         return Tensor(self.data.mean(axis=axis, keepdims=keepdims))
 
@@ -103,45 +104,45 @@ class Tensor:
         return Add.apply(self, other)
 
     def __radd__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(_to_numpy(other) + self.data)
+        return Add.apply(other, self)
 
     def __sub__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(self.data - _to_numpy(other))
+        return Sub.apply(self, other)
 
     def __rsub__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(_to_numpy(other) - self.data)
+        return Sub.apply(other, self)
 
     def __mul__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(self.data * _to_numpy(other))
+        return Mul.apply(self, other)
 
     def __rmul__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(_to_numpy(other) * self.data)
+        return Mul.apply(other, self)
 
     def __truediv__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(self.data / _to_numpy(other))
+        return Truediv.apply(self, other)
 
     def __rtruediv__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(_to_numpy(other) / self.data)
+        return Truediv.apply(other, self)
 
     def __neg__(self) -> 'Tensor':
-        return Tensor(-self.data)
+        return Mul.apply(self, -1)
 
     # ---- matrix multiply ----
     def __matmul__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(self.data @ _to_numpy(other))
+        return Matmul.apply(self, other)
 
     def __rmatmul__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(_to_numpy(other) @ self.data)
+        return Matmul.apply(other, self)
 
     # ---- simple ufunc-style methods ----
     def exp(self) -> 'Tensor':
-        return Tensor(np.exp(self.data))
+        return Exp.apply(self)
 
     def log(self) -> 'Tensor':
-        return Tensor(np.log(self.data))
+        return Log.apply(self)
 
     def relu(self) -> 'Tensor':
-        return Tensor(np.maximum(self.data, 0))
+        return ReLu.apply(self)
 
     # ---- constructors ----
     @staticmethod
