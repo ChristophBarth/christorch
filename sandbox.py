@@ -1,8 +1,9 @@
 import numpy as np
 
-from tensor import Tensor
-
 if __name__ == '__main__':
-    A = np.array([[1, 2], [3, 4]])
-    t = Tensor([[5, 6], [7, 8]])
-    out = A @ t
+    a = np.array([[1, 2, 3], [4, 5, 6]])
+
+    print(np.mean(a))
+    print(np.mean(a, axis=0, keepdims=True))
+    print(np.mean(a, axis=1))
+    print(np.mean(a, axis=(0, 1)))
