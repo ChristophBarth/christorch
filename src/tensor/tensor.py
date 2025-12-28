@@ -5,6 +5,8 @@ from typing import Any, Optional, Tuple, Union
 
 import numpy as np
 
+from .ops import Add
+
 ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
 
 
@@ -98,7 +100,7 @@ class Tensor:
 
     # ---- elementwise ops ----
     def __add__(self, other: ArrayLike) -> 'Tensor':
-        return Tensor(self.data + _to_numpy(other))
+        return Add.apply(self, other)
 
     def __radd__(self, other: ArrayLike) -> 'Tensor':
         return Tensor(_to_numpy(other) + self.data)
