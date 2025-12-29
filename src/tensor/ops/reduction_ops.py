@@ -24,7 +24,7 @@ class Sum(OP):
         in_shape = autograd_ctx.parents[0].shape
 
         if axis is None:
-            return np.broadcast_to(grad_in, in_shape)
+            return (np.broadcast_to(grad_in, in_shape),)
 
         axis = _normalize_axis(axis, len(in_shape))
         if not keepdims:
