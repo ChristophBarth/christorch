@@ -231,3 +231,13 @@ def test_reshape_invalid_raises():
     t = Tensor([1, 2, 3, 4, 5, 6])
     with pytest.raises(ValueError):
         _ = t.reshape((4, 4))
+
+
+def test_pow():
+    t = Tensor.randn(2, 3, 4)
+    squared = t**2
+
+    np.testing.assert_allclose(squared.data, t.data**2)
+
+    inv_cube = t**-3
+    np.testing.assert_allclose(inv_cube.data, t.data**-3)
