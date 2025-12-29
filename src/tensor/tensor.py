@@ -45,7 +45,7 @@ class Tensor:
 
     def backward(self, grad_in: np.ndarray = None):
         if grad_in is None:
-            if self.shape == ():
+            if self.ndim == 0:
                 grad_in = _to_numpy(1.0)
             else:
                 raise ValueError('grad_in must be provided to compute grad for vector valued functions')
