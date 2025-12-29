@@ -90,18 +90,17 @@ def test_add_broadcast_column_gradient():
     np.testing.assert_allclose(c.grad, grad_out.sum(axis=1, keepdims=True))
 
 
-def test_exp_backward_matches_numerical_grad():
-    # Scalar case to keep it simple: y = exp(x), dy/dx = exp(x)
+def test_exp_gradient():
     x = Tensor(0.3)
     x.requires_grad = True
 
     y = x.exp()
-    y.backward()  # scalar seed => 1
+    y.backward()
 
     np.testing.assert_allclose(x.grad, np.exp(0.3), rtol=1e-7, atol=1e-7)
 
 
-def test_div_backward_no_broadcast_matches_numerical_grad():
+def test_div_backward_no_broadcast_gradient():
     # Scalar check for a/b
     a = Tensor(2.0)
     b = Tensor(4.0)
@@ -139,7 +138,7 @@ def test_div_broadcast_denominator_gradient():
     np.testing.assert_allclose(b.grad, expected_gb, rtol=1e-6, atol=1e-6)
 
 
-def test_transpose_backward():
+def test_transpose_gradient():
     rng = np.random.default_rng(4)
 
     x = Tensor.randn(2, 3, seed=7)
@@ -151,7 +150,7 @@ def test_transpose_backward():
     np.testing.assert_allclose(x.grad, grad_out.transpose(1, 0))
 
 
-def test_T_backward_2d():
+def test_T_gradient():
     rng = np.random.default_rng(5)
 
     x = Tensor.randn(2, 3, seed=8)
@@ -164,7 +163,7 @@ def test_T_backward_2d():
     np.testing.assert_allclose(x.grad, grad_out.T)
 
 
-def test_reshape_backward():
+def test_reshape_gradient():
     rng = np.random.default_rng(6)
 
     x = Tensor.randn(2, 3, 4, seed=9)
@@ -177,7 +176,7 @@ def test_reshape_backward():
     np.testing.assert_allclose(x.grad, grad_out.reshape(x.shape))
 
 
-def test_no_grad_disables_graph_recording():
+def test_no_grad():
     x = Tensor(1.0)
     y = Tensor(2.0)
 
