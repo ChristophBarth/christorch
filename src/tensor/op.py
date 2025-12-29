@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Tuple, Type, Union
+from typing import TYPE_CHECKING, Any, Tuple, Union
 
 import numpy as np
 
@@ -13,8 +13,11 @@ ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
 
 @dataclass
 class AutogradContext:
-    op: Type['OP']
     parents: Tuple['Tensor', ...]
+    saved: Tuple[Any, ...] = ()
+
+    def save_for_backward(self, *items: Any):
+        self.saved = items
 
 
 class OP:
@@ -27,7 +30,7 @@ class OP:
             return x if isinstance(x, Tensor) else Tensor(x)
 
         tensors = tuple(to_tensor(a) for a in args)
-        autograd_ctx = AutogradContext(cls, tensors)
+        autograd_ctx = AutogradContext(parents=tensors)
 
         out_data = cls.forward(*(t.data for t in tensors), **kwargs)
 
@@ -35,7 +38,7 @@ class OP:
         out = Tensor(out_data, requires_grad=requires_grad)
 
         if requires_grad:
-            out._autograd_ctx = autograd_ctx
+            out._autograd_ctx = (cls, autograd_ctx)
 
         return out
 
@@ -44,5 +47,10 @@ class OP:
         raise NotImplementedError
 
     @staticmethod
-    def backward(grad_out: np.ndarray):
+    def backward(grad_in: np.ndarray, autograd_ctx: AutogradContext):
+        """
+        :param grad_in: direction of derivative
+        :param autograd_ctx: AutogradContext containing info about parents, shapes... required to compute gradient
+        :return: (D_x F(x))(grad_in) where F is the OP
+        """
         raise NotImplementedError

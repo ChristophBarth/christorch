@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple, Union
+from typing import Any, Optional, Tuple, Type, Union
 
 import numpy as np
 
-from .op import AutogradContext
+from .op import OP, AutogradContext
 from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
 
 ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
@@ -37,13 +37,35 @@ class Tensor:
     """
 
     data: np.ndarray
+    grad: np.ndarray
     requires_grad: bool
-    _autograd_ctx: AutogradContext | None
+    _autograd_ctx: Tuple[Type['OP'], AutogradContext]
 
     def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=True):
         arr = _to_numpy(data, dtype=dtype)
         self.data = arr.copy() if copy else arr
         self.requires_grad = requires_grad
+
+    def backward(self, grad_in: np.ndarray = None):
+        if grad_in is None:
+            if self.shape == ():
+                grad_in = _to_numpy(1.0)
+            else:
+                raise ValueError('grad_in must be provided to compute grad for vector valued functions')
+        else:
+            grad_in = _to_numpy(grad_in)
+
+        self.grad = grad_in if self.grad is None else self.grad + grad_in
+
+        if self._autograd_ctx is not None:
+            op_cls = self._autograd_ctx[0]
+            ctx = self._autograd_ctx[1]
+
+            grads_out = op_cls.backward(grad_in, ctx)
+
+            for parent, grad_out in zip(ctx.parents, grads_out):
+                if parent.requires_grad:
+                    parent.backward(grad_out)
 
     # ---- basic properties ----
     @property
