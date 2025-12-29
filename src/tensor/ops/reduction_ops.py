@@ -31,4 +31,4 @@ class Sum(OP):
             for ax in sorted(axis):
                 grad_in = np.expand_dims(grad_in, axis=ax)
 
-        return np.broadcast_to(grad_in, in_shape)
+        return (np.broadcast_to(grad_in, in_shape),)

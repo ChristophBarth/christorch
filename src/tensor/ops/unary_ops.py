@@ -12,18 +12,18 @@ class Exp(OP):
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
-        return autograd_ctx.saved[0] * grad_in
+        return (autograd_ctx.saved[0] * grad_in,)
 
 
 class Log(OP):
     @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
-        return np.log(a)
+        return (np.log(a),)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
         a = autograd_ctx.parents[0].data
-        return grad_in / a
+        return (grad_in / a,)
 
 
 class ReLu(OP):
@@ -34,4 +34,4 @@ class ReLu(OP):
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
         a = autograd_ctx.parents[0].data
-        return grad_in * (a > 0)
+        return (grad_in * (a > 0),)
