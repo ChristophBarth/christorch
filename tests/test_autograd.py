@@ -184,3 +184,183 @@ def test_no_grad():
         z = x + y
 
     assert z._autograd_ctx is None
+
+
+def test_sub_gradient_no_broadcast():
+    rng = np.random.default_rng(10)
+
+    a = Tensor.randn(3, 4, seed=1)
+    a.requires_grad = True
+    b = Tensor.randn(3, 4, seed=2)
+    b.requires_grad = True
+
+    y = a - b
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    np.testing.assert_allclose(a.grad, grad_out)
+    np.testing.assert_allclose(b.grad, -grad_out)
+
+
+def test_sub_gradient_broadcast_bias():
+    # x: (3,4) - b: (4,) -> (3,4)
+    rng = np.random.default_rng(11)
+
+    x = Tensor.randn(3, 4, seed=3)
+    x.requires_grad = True
+    b = Tensor.randn(4, seed=4)
+    b.requires_grad = True
+
+    y = x - b
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    np.testing.assert_allclose(x.grad, grad_out)
+    np.testing.assert_allclose(b.grad, -grad_out.sum(axis=0))
+
+
+def test_mul_gradient_no_broadcast():
+    rng = np.random.default_rng(12)
+
+    a = Tensor.randn(3, 4, seed=5)
+    a.requires_grad = True
+    b = Tensor.randn(3, 4, seed=6)
+    b.requires_grad = True
+
+    y = a * b
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    np.testing.assert_allclose(a.grad, grad_out * b.data, rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(b.grad, grad_out * a.data, rtol=1e-6, atol=1e-6)
+
+
+def test_mul_gradient_broadcast_bias():
+    # x: (3,4) * b: (4,) -> (3,4)
+    rng = np.random.default_rng(13)
+
+    x = Tensor.randn(3, 4, seed=7)
+    x.requires_grad = True
+    b = Tensor.randn(4, seed=8)
+    b.requires_grad = True
+
+    y = x * b
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    np.testing.assert_allclose(x.grad, grad_out * b.data, rtol=1e-6, atol=1e-6)
+    expected_b = (grad_out * x.data).sum(axis=0)
+    np.testing.assert_allclose(b.grad, expected_b, rtol=1e-6, atol=1e-6)
+
+
+def test_matmul_gradient_2d():
+    rng = np.random.default_rng(14)
+
+    A = Tensor.randn(2, 3, seed=9)
+    A.requires_grad = True
+    B = Tensor.randn(3, 4, seed=10)
+    B.requires_grad = True
+
+    Y = A @ B
+    grad_out = rng.normal(size=Y.shape)
+    Y.backward(grad_out)
+
+    # dL/dA = grad_out @ B^T ; dL/dB = A^T @ grad_out
+    expected_A = grad_out @ B.data.T
+    expected_B = A.data.T @ grad_out
+
+    np.testing.assert_allclose(A.grad, expected_A, rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(B.grad, expected_B, rtol=1e-6, atol=1e-6)
+
+
+def test_pow_scalar_exponent_gradient():
+    # y = x ** c ; dy/dx = c * x**(c-1)
+    x = Tensor([1.0, 2.0, 3.0])
+    x.requires_grad = True
+    c = 3.0
+
+    y = x**c
+    grad_out = np.array([0.1, -0.2, 0.3])
+    y.backward(grad_out)
+
+    expected = grad_out * c * (x.data ** (c - 1))
+    np.testing.assert_allclose(x.grad, expected, rtol=1e-6, atol=1e-6)
+
+
+def test_sum_all_axes_gradient_scalar_output():
+    x = Tensor.randn(2, 3, seed=11)
+    x.requires_grad = True
+    y = x.sum()  # scalar
+    y.backward()
+
+    np.testing.assert_allclose(x.grad, np.ones_like(x.data))
+
+
+def test_sum_axis_keepdims_false_gradient():
+    rng = np.random.default_rng(15)
+
+    x = Tensor.randn(2, 3, seed=12)
+    x.requires_grad = True
+    y = x.sum(axis=1, keepdims=False)  # shape (2,)
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    expected = np.broadcast_to(grad_out.reshape(2, 1), x.shape)
+    np.testing.assert_allclose(x.grad, expected, rtol=1e-6, atol=1e-6)
+
+
+def test_sum_axis_keepdims_true_gradient():
+    rng = np.random.default_rng(16)
+
+    x = Tensor.randn(2, 3, seed=13)
+    x.requires_grad = True
+    y = x.sum(axis=0, keepdims=True)  # shape (1,3)
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    expected = np.broadcast_to(grad_out, x.shape)
+    np.testing.assert_allclose(x.grad, expected, rtol=1e-6, atol=1e-6)
+
+
+def test_log_gradient():
+    # y = log(x) ; dy/dx = 1/x
+    rng = np.random.default_rng(17)
+
+    x_np = rng.uniform(0.1, 3.0, size=(3, 4))  # strictly positive
+    x = Tensor(x_np)
+    x.requires_grad = True
+
+    y = x.log()
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    expected = grad_out * (1.0 / x_np)
+    np.testing.assert_allclose(x.grad, expected, rtol=1e-6, atol=1e-6)
+
+
+def test_relu_gradient():
+    rng = np.random.default_rng(18)
+
+    x_np = rng.normal(size=(3, 4))
+    x = Tensor(x_np)
+    x.requires_grad = True
+
+    y = x.relu()
+    grad_out = rng.normal(size=y.shape)
+    y.backward(grad_out)
+
+    expected = grad_out * (x_np > 0).astype(x_np.dtype)
+    np.testing.assert_allclose(x.grad, expected, rtol=1e-6, atol=1e-6)
+
+
+def test_relu_at_zero_convention():
+    # Most frameworks use grad 0 at x==0 for ReLU; this checks that convention.
+    x_np = np.array([-1.0, 0.0, 2.0])
+    x = Tensor(x_np)
+    x.requires_grad = True
+
+    y = x.relu()
+    y.backward(np.array([1.0, 1.0, 1.0]))
+
+    expected = np.array([0.0, 0.0, 1.0])
+    np.testing.assert_allclose(x.grad, expected)
