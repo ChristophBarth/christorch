@@ -1,9 +1,5 @@
 import numpy as np
 
 if __name__ == '__main__':
-    a = np.array([[1, 2, 3], [4, 5, 6]])
-
-    print(np.mean(a))
-    print(np.mean(a, axis=0, keepdims=True))
-    print(np.mean(a, axis=1))
-    print(np.mean(a, axis=(0, 1)))
+    x = np.ones((3,))
+    print(x.ndim)

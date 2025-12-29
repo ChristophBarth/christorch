@@ -7,6 +7,8 @@ import numpy as np
 
 from utils.utils import _normalize_axis
 
+from .ops.binary_ops import Pow
+
 if TYPE_CHECKING:
     from utils.utils import ArrayLike
 
@@ -167,6 +169,9 @@ class Tensor:
 
     def __neg__(self) -> 'Tensor':
         return Mul.apply(self, -1)
+
+    def __pow__(self, exponent):
+        return Pow.apply(self, exponent)
 
     # ---- matrix multiply ----
     def __matmul__(self, other: ArrayLike) -> 'Tensor':

@@ -66,3 +66,20 @@ class Matmul(OP):
         a = autograd_ctx.parents[0].data
         b = autograd_ctx.parents[1].data
         return (grad_in @ a.T, b.T @ grad_in)
+
+
+class Pow(OP):
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, exponent) -> np.ndarray:
+        if not np.isscalar(exponent):
+            raise ValueError(f'Pow only implemented for scalar exponentes - got {exponent}')
+
+        out = a**exponent
+        autograd_ctx.save_for_backward(exponent)
+        return out
+
+    @staticmethod
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
+        exponent = autograd_ctx.saved[0]
+        a = autograd_ctx.parents[0].data
+        return (exponent * (a ** (exponent - 1)) * grad_in,)
