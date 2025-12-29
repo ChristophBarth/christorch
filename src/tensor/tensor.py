@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple, Type, Union
+from typing import TYPE_CHECKING, Any, Optional, Tuple, Type, Union
 
 import numpy as np
 
+from utils.utils import _normalize_axis
+
+if TYPE_CHECKING:
+    from utils.utils import ArrayLike
+
 from .op import OP, AutogradContext
 from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
-
-ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
 
 
 def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
@@ -20,14 +23,6 @@ def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
     if dtype is not None:
         arr = arr.astype(dtype, copy=False)
     return arr
-
-
-def _normalize_axis(axis, ndim):
-    if axis is None:
-        return None
-    if isinstance(axis, int):
-        axis = (axis,)
-    return tuple(ax % ndim for ax in axis)
 
 
 @dataclass

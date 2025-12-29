@@ -2,8 +2,9 @@ from typing import Optional, Tuple, Union
 
 import numpy as np
 
+from utils.utils import _normalize_axis
+
 from ..op import OP, AutogradContext
-from ..tensor import _normalize_axis
 
 
 class Sum(OP):
