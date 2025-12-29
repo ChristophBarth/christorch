@@ -70,7 +70,7 @@ class Matmul(OP):
 
 class Pow(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, exponent) -> np.ndarray:
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, exponent=0) -> np.ndarray:
         if not np.isscalar(exponent):
             raise ValueError(f'Pow only implemented for scalar exponentes - got {exponent}')
 
