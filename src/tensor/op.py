@@ -75,7 +75,7 @@ class OP:
         return out
 
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, *xs: np.ndarray):
+    def forward(autograd_ctx: AutogradContext, *xs: np.ndarray, **kwargs):
         raise NotImplementedError
 
     @staticmethod
