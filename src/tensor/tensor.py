@@ -60,7 +60,7 @@ class Tensor:
 
             grads_out = op_cls.backward(ctx, grad_in)
 
-            for parent, grad_out in zip(ctx.parents, grads_out):
+            for parent, grad_out in zip(ctx.parents, grads_out, strict=True):
                 if parent.requires_grad:
                     parent.backward(grad_out)
 

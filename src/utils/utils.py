@@ -33,7 +33,9 @@ def _unbroadcast(x: np.ndarray, target_shape: tuple[int, ...]) -> np.ndarray:
 
     # reduce axes where target was broadcast (dim=1)
     axes = tuple(
-        i for i, (target_dim, x_dim) in enumerate(zip(padded_target_shape, x.shape)) if target_dim == 1 and x_dim != 1
+        i
+        for i, (target_dim, x_dim) in enumerate(zip(padded_target_shape, x.shape, strict=True))
+        if target_dim == 1 and x_dim != 1
     )
     if axes:
         x = x.sum(axis=axes, keepdims=True)
