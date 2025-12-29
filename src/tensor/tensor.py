@@ -111,10 +111,10 @@ class Tensor:
 
     # ---- reshaping / views ----
     def reshape(self, *shape: int) -> 'Tensor':
-        return Reshape.apply(self, *shape)
+        return Reshape.apply(self, shape=shape)
 
     def transpose(self, *axes: int) -> 'Tensor':
-        return Transpose.apply(self, *axes)
+        return Transpose.apply(self, axes=axes)
 
     @property
     def T(self) -> 'Tensor':
