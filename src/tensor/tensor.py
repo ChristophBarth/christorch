@@ -61,7 +61,7 @@ class Tensor:
             op_cls = self._autograd_ctx[0]
             ctx = self._autograd_ctx[1]
 
-            grads_out = op_cls.backward(grad_in, ctx)
+            grads_out = op_cls.backward(ctx, grad_in)
 
             for parent, grad_out in zip(ctx.parents, grads_out):
                 if parent.requires_grad:

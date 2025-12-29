@@ -64,7 +64,7 @@ class OP:
         tensors = tuple(to_tensor(a) for a in args)
         autograd_ctx = AutogradContext(parents=tensors)
 
-        out_data = cls.forward(*(t.data for t in tensors), **kwargs)
+        out_data = cls.forward(autograd_ctx, *(t.data for t in tensors), **kwargs)
 
         requires_grad = any(t.requires_grad for t in tensors) and is_recording_grad()
         out = Tensor(out_data, requires_grad=requires_grad)
@@ -75,11 +75,11 @@ class OP:
         return out
 
     @staticmethod
-    def forward(*xs: np.ndarray, **kwargs):
+    def forward(autograd_ctx: AutogradContext, *xs: np.ndarray):
         raise NotImplementedError
 
     @staticmethod
-    def backward(grad_in: np.ndarray, autograd_ctx: AutogradContext):
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
         """
         :param grad_in: direction of derivative
         :param autograd_ctx: AutogradContext containing info about parents, shapes... required to compute gradient
