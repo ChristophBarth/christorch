@@ -65,7 +65,7 @@ class Matmul(OP):
         # TODO: only sure about this implementation for 2d matrices
         a = autograd_ctx.parents[0].data
         b = autograd_ctx.parents[1].data
-        return (grad_in @ a.T, b.T @ grad_in)
+        return (grad_in @ b.T, a.T @ grad_in)
 
 
 class Pow(OP):
