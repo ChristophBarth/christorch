@@ -75,6 +75,21 @@ class Tensor:
     def retain_grad(self):
         self._retain_grad = True
 
+    def detach(self):
+        out = Tensor.__new__(Tensor)  # bypass __init__ to avoid accidentally setting non-leaf flags
+        out.data = self.data  # shared storage
+        out.requires_grad = False
+        out.grad = None
+        out._autograd_ctx = None
+        return out
+
+    # in place version
+    def detach_(self):
+        self.requires_grad = False
+        self._autograd_ctx = None
+        self.grad = None
+        return self
+
     # ---- basic properties ----
     @property
     def shape(self) -> Tuple[int, ...]:
