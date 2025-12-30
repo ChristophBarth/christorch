@@ -1,33 +1,37 @@
 import numpy as np
 
-from ..op import OP
+from ..op import OP, AutogradContext
 
 
 class Exp(OP):
     @staticmethod
-    def forward(a: np.ndarray) -> np.ndarray:
-        return np.exp(a)
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+        out = np.exp(a)
+        autograd_ctx.save_for_backward(out)
+        return out
 
     @staticmethod
-    def backward():
-        raise NotImplementedError
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
+        return (autograd_ctx.saved[0] * grad_in,)
 
 
 class Log(OP):
     @staticmethod
-    def forward(a: np.ndarray) -> np.ndarray:
-        return np.log(a)
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+        return (np.log(a),)
 
     @staticmethod
-    def backward():
-        raise NotImplementedError
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
+        a = autograd_ctx.parents[0].data
+        return (grad_in / a,)
 
 
 class ReLu(OP):
     @staticmethod
-    def forward(a: np.ndarray) -> np.ndarray:
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
         return np.maximum(a, 0)
 
     @staticmethod
-    def backward():
-        raise NotImplementedError
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
+        a = autograd_ctx.parents[0].data
+        return (grad_in * (a > 0),)

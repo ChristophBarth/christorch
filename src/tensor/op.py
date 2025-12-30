@@ -1,20 +1,23 @@
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Tuple, Type, Union
+from typing import TYPE_CHECKING, Any, Tuple
 
 import numpy as np
+
+from utils.utils import ArrayLike
 
 from .context_recording_grad import is_recording_grad
 
 if TYPE_CHECKING:
     from .tensor import Tensor  # for type hints only
 
-ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
-
 
 @dataclass
 class AutogradContext:
-    op: Type['OP']
     parents: Tuple['Tensor', ...]
+    saved: Tuple[Any, ...] = ()
+
+    def save_for_backward(self, *items: Any):
+        self.saved = items
 
 
 class OP:
@@ -27,22 +30,27 @@ class OP:
             return x if isinstance(x, Tensor) else Tensor(x)
 
         tensors = tuple(to_tensor(a) for a in args)
-        autograd_ctx = AutogradContext(cls, tensors)
+        autograd_ctx = AutogradContext(parents=tensors)
 
-        out_data = cls.forward(*(t.data for t in tensors), **kwargs)
+        out_data = cls.forward(autograd_ctx, *(t.data for t in tensors), **kwargs)
 
         requires_grad = any(t.requires_grad for t in tensors) and is_recording_grad()
         out = Tensor(out_data, requires_grad=requires_grad)
 
         if requires_grad:
-            out._autograd_ctx = autograd_ctx
+            out._autograd_ctx = (cls, autograd_ctx)
 
         return out
 
     @staticmethod
-    def forward(*xs: np.ndarray, **kwargs):
+    def forward(autograd_ctx: AutogradContext, *xs: np.ndarray, **kwargs):
         raise NotImplementedError
 
     @staticmethod
-    def backward(grad_out: np.ndarray):
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
+        """
+        :param grad_in: direction of derivative
+        :param autograd_ctx: AutogradContext containing info about parents, shapes... required to compute gradient
+        :return: (D_x F(x))(grad_in) where F is the OP
+        """
         raise NotImplementedError

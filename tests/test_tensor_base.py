@@ -1,5 +1,4 @@
-# test_tensor.py
-# Pytest unit tests for the minimal Tensor prototype (no autodiff).
+# Pytest unit tests for Tensor class (no autodiff).
 
 import numpy as np
 import pytest
@@ -69,7 +68,7 @@ def test_setitem_accepts_scalar_and_tensor():
 
 def test_reshape():
     t = Tensor([1, 2, 3, 4, 5, 6])
-    r = t.reshape(2, 3)
+    r = t.reshape((2, 3))
     assert r.shape == (2, 3)
     assert np.array_equal(r.data, np.array([[1, 2, 3], [4, 5, 6]]))
 
@@ -231,4 +230,14 @@ def test_operations_do_not_mutate_inputs():
 def test_reshape_invalid_raises():
     t = Tensor([1, 2, 3, 4, 5, 6])
     with pytest.raises(ValueError):
-        _ = t.reshape(4, 4)
+        _ = t.reshape((4, 4))
+
+
+def test_pow():
+    t = Tensor.randn(2, 3, 4)
+    squared = t**2
+
+    np.testing.assert_allclose(squared.data, t.data**2)
+
+    inv_cube = t**-3
+    np.testing.assert_allclose(inv_cube.data, t.data**-3)

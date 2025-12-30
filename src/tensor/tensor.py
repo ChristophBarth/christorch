@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Optional, Tuple, Type, Union
 
 import numpy as np
 
-from .op import AutogradContext
-from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
+from utils.utils import _normalize_axis
 
-ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
+from .ops.binary_ops import Pow
+
+if TYPE_CHECKING:
+    from utils.utils import ArrayLike
+
+from .op import OP, AutogradContext
+from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
 
 
 def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
@@ -22,14 +27,6 @@ def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
     return arr
 
 
-def _normalize_axis(axis, ndim):
-    if axis is None:
-        return None
-    if isinstance(axis, int):
-        axis = (axis,)
-    return tuple(ax % ndim for ax in axis)
-
-
 @dataclass
 class Tensor:
     """
@@ -38,12 +35,60 @@ class Tensor:
 
     data: np.ndarray
     requires_grad: bool
-    _autograd_ctx: AutogradContext | None
+    _autograd_ctx: Tuple[Type['OP'], AutogradContext] = None
+    grad: np.ndarray = None
+    _retain_grad = False
 
     def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=True):
         arr = _to_numpy(data, dtype=dtype)
         self.data = arr.copy() if copy else arr
         self.requires_grad = requires_grad
+
+    def backward(self, grad_in: np.ndarray = None):
+        if grad_in is None:
+            if self.ndim == 0:
+                grad_in = _to_numpy(1.0)
+            else:
+                raise ValueError('grad_in must be provided to compute grad for vector valued functions')
+        else:
+            grad_in = _to_numpy(grad_in)
+
+        if self.requires_grad and (self._autograd_ctx is None or self._retain_grad):
+            self.grad = grad_in if self.grad is None else self.grad + grad_in
+
+        if self._autograd_ctx is not None:
+            op_cls = self._autograd_ctx[0]
+            ctx = self._autograd_ctx[1]
+
+            grads_out = op_cls.backward(ctx, grad_in)
+
+            for parent, grad_out in zip(ctx.parents, grads_out, strict=True):
+                if parent.requires_grad:
+                    parent.backward(grad_out)
+
+    def zero_grad(self, set_to_none=True):
+        if set_to_none:
+            self.grad = None
+        else:
+            self.grad = np.zeros_like(self.data)
+
+    def retain_grad(self):
+        self._retain_grad = True
+
+    def detach(self):
+        out = Tensor.__new__(Tensor)  # bypass __init__ to avoid accidentally setting non-leaf flags
+        out.data = self.data  # shared storage
+        out.requires_grad = False
+        out.grad = None
+        out._autograd_ctx = None
+        return out
+
+    # in place version
+    def detach_(self):
+        self.requires_grad = False
+        self._autograd_ctx = None
+        self.grad = None
+        return self
 
     # ---- basic properties ----
     @property
@@ -92,10 +137,10 @@ class Tensor:
 
     # ---- reshaping / views ----
     def reshape(self, *shape: int) -> 'Tensor':
-        return Reshape.apply(self, *shape)
+        return Reshape.apply(self, shape=shape)
 
     def transpose(self, *axes: int) -> 'Tensor':
-        return Transpose.apply(self, *axes)
+        return Transpose.apply(self, axes=axes)
 
     @property
     def T(self) -> 'Tensor':
@@ -150,6 +195,9 @@ class Tensor:
 
     def __neg__(self) -> 'Tensor':
         return Mul.apply(self, -1)
+
+    def __pow__(self, exponent):
+        return Pow.apply(self, exponent=exponent)
 
     # ---- matrix multiply ----
     def __matmul__(self, other: ArrayLike) -> 'Tensor':
