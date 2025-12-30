@@ -37,6 +37,7 @@ class Tensor:
     requires_grad: bool
     _autograd_ctx: Tuple[Type['OP'], AutogradContext] = None
     grad: np.ndarray = None
+    _retain_grad = False
 
     def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=True):
         arr = _to_numpy(data, dtype=dtype)
@@ -52,7 +53,8 @@ class Tensor:
         else:
             grad_in = _to_numpy(grad_in)
 
-        self.grad = grad_in if self.grad is None else self.grad + grad_in
+        if self.requires_grad and (self._autograd_ctx is None or self._retain_grad):
+            self.grad = grad_in if self.grad is None else self.grad + grad_in
 
         if self._autograd_ctx is not None:
             op_cls = self._autograd_ctx[0]
@@ -63,6 +65,30 @@ class Tensor:
             for parent, grad_out in zip(ctx.parents, grads_out, strict=True):
                 if parent.requires_grad:
                     parent.backward(grad_out)
+
+    def zero_grad(self, set_to_none=True):
+        if set_to_none:
+            self.grad = None
+        else:
+            self.grad = np.zeros_like(self.data)
+
+    def retain_grad(self):
+        self._retain_grad = True
+
+    def detach(self):
+        out = Tensor.__new__(Tensor)  # bypass __init__ to avoid accidentally setting non-leaf flags
+        out.data = self.data  # shared storage
+        out.requires_grad = False
+        out.grad = None
+        out._autograd_ctx = None
+        return out
+
+    # in place version
+    def detach_(self):
+        self.requires_grad = False
+        self._autograd_ctx = None
+        self.grad = None
+        return self
 
     # ---- basic properties ----
     @property
