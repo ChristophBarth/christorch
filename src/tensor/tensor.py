@@ -64,6 +64,12 @@ class Tensor:
                 if parent.requires_grad:
                     parent.backward(grad_out)
 
+    def zero_grad(self, set_to_none=True):
+        if set_to_none:
+            self.grad = None
+        else:
+            self.grad = np.zeros_like(self.data)
+
     # ---- basic properties ----
     @property
     def shape(self) -> Tuple[int, ...]:
