@@ -37,6 +37,7 @@ class Tensor:
     requires_grad: bool
     _autograd_ctx: Tuple[Type['OP'], AutogradContext] = None
     grad: np.ndarray = None
+    _retain_grad = False
 
     def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=True):
         arr = _to_numpy(data, dtype=dtype)
@@ -52,7 +53,8 @@ class Tensor:
         else:
             grad_in = _to_numpy(grad_in)
 
-        self.grad = grad_in if self.grad is None else self.grad + grad_in
+        if self.requires_grad and (self._autograd_ctx is None or self._retain_grad):
+            self.grad = grad_in if self.grad is None else self.grad + grad_in
 
         if self._autograd_ctx is not None:
             op_cls = self._autograd_ctx[0]
@@ -69,6 +71,9 @@ class Tensor:
             self.grad = None
         else:
             self.grad = np.zeros_like(self.data)
+
+    def retain_grad(self):
+        self._retain_grad = True
 
     # ---- basic properties ----
     @property
