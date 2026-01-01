@@ -39,7 +39,7 @@ class Tensor:
     grad: np.ndarray = None
     _retain_grad = False
 
-    def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=True):
+    def __init__(self, data: ArrayLike, *, dtype: Optional[np.dtype] = None, copy: bool = False, requires_grad=False):
         arr = _to_numpy(data, dtype=dtype)
         self.data = arr.copy() if copy else arr
         self.requires_grad = requires_grad
