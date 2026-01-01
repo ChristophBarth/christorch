@@ -20,9 +20,9 @@ def _assert_ctx(t: Tensor, op_cls, parents):
 
 
 def test_build_compute_graph():
-    x = Tensor(1)
-    y = Tensor(2)
-    z = Tensor(3)
+    x = Tensor(1, requires_grad=True)
+    y = Tensor(2, requires_grad=True)
+    z = Tensor(3, requires_grad=True)
 
     intermediate_1 = x + y
     intermediate_2 = intermediate_1.exp()
@@ -141,7 +141,7 @@ def test_div_broadcast_denominator_gradient():
 def test_transpose_gradient():
     rng = np.random.default_rng(4)
 
-    x = Tensor.randn(2, 3, seed=7)
+    x = Tensor.randn(2, 3, seed=7, requires_grad=True)
 
     y = x.transpose(1, 0)  # (3,2)
     grad_out = rng.normal(size=y.shape)

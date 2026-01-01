@@ -226,9 +226,11 @@ class Tensor:
         return Tensor(np.ones(shape, dtype=dtype))
 
     @staticmethod
-    def randn(*shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None) -> 'Tensor':
+    def randn(
+        *shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None, requires_grad=False
+    ) -> 'Tensor':
         rng = np.random.default_rng(seed)
         arr = rng.standard_normal(size=shape)
         if dtype is not None:
             arr = arr.astype(dtype)
-        return Tensor(arr)
+        return Tensor(arr, requires_grad=requires_grad)
