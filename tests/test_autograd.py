@@ -141,8 +141,7 @@ def test_div_broadcast_denominator_gradient():
 def test_transpose_gradient():
     rng = np.random.default_rng(4)
 
-    x = Tensor.randn(2, 3, seed=7)
-    x.requires_grad = True
+    x = Tensor.randn(2, 3, seed=7, requires_grad=True)
 
     y = x.transpose(1, 0)  # (3,2)
     grad_out = rng.normal(size=y.shape)
