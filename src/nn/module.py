@@ -138,7 +138,7 @@ class Module:
                 raise ValueError(f'Shape mismatch for {key}: {param.data.shape} vs {value.shape}')
 
             # Assign raw data tensor (keeps Parameter wrapper intact).
-            param.data = value
+            param.data = value.data
 
         # Recurse into submodules.
         for name, module in self._modules.items():
