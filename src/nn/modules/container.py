@@ -8,8 +8,8 @@ class Sequential(Module):
             setattr(self, str(i), m)
 
     def __setattr__(self, key, value):
-        if hasattr(self, '_modules') and not key.isdigit():
-            raise AttributeError('Sequential only accepts numeric keys')
+        if hasattr(self, '_modules') and not key.isdigit() and isinstance(value, Module):
+            raise AttributeError(f'Sequential only accepts numeric keys - got {key}')
         super().__setattr__(key, value)
 
     def __getitem__(self, idx):
