@@ -15,8 +15,6 @@ class Transpose(OP):
         axes = autograd_ctx.saved[0]
         ndim = autograd_ctx.parents[0].ndim
 
-        print(axes)
-
         inv_axes = [0] * ndim
         for i, ax in enumerate(axes):
             inv_axes[ax] = i

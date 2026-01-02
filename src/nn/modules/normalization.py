@@ -33,3 +33,7 @@ class LayerNorm(Module):
             # gamma/beta broadcast across leading dims automatically
             return self.gamma * x_hat + self.beta
         return x_hat
+
+
+# TODO: BatchNorm
+# TODO: BatchNorm2d
