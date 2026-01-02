@@ -7,7 +7,7 @@ def relu(x: Tensor) -> Tensor:
 
 
 def leaky_relu(x: Tensor, alpha: float = 0.01):
-    LeakyReLu.apply(x, alpha=alpha)
+    return LeakyReLu.apply(x, alpha=alpha)
 
 
 # TODO: leaky relu
