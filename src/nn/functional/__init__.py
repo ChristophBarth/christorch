@@ -1,4 +1,4 @@
-from .activations import leaky_relu, relu
+from .activations import leaky_relu, relu, tanh
 from .losses import mse_loss
 
-__all__ = ['mse_loss', 'relu', 'leaky_relu']
+__all__ = ['mse_loss', 'relu', 'leaky_relu', 'tanh']
