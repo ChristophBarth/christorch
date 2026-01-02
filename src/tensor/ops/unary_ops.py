@@ -82,3 +82,22 @@ class Softmax(OP):
 
         dot = np.sum(grad_in * y, axis=axis, keepdims=True)
         return y * (grad_in - dot)
+
+
+# TODO: make this work nicely with axis (maybe support multiple axis)
+class Sigmoid(OP):
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, x: np.ndarray(), axis=-1):
+        x_max = np.max(x, axis=axis, keepdims=True)
+        z = x - x_max
+        exp_z = np.exp(z)
+        y = exp_z / np.sum(exp_z, axis=axis, keepdims=True)
+        autograd_ctx.save_for_backward(y)
+        autograd_ctx.save_for_backward(axis)
+        return y
+
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
+        y, axis = autograd_ctx.saved
+        dot = np.sum(grad_in * y, axis=axis, keepdims=True)
+        dx = y * (grad_in - dot)
+        return dx

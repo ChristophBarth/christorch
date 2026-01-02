@@ -1,5 +1,5 @@
 from tensor import Tensor
-from tensor.ops import LeakyReLu, Softmax, Tanh
+from tensor.ops import LeakyReLu, Sigmoid, Softmax, Tanh
 
 
 def relu(x: Tensor) -> Tensor:
@@ -18,4 +18,5 @@ def softmax(x: Tensor, axis=-1):
     return Softmax.apply(x, axis=axis)
 
 
-# TODO: sigmoid
+def sigmoid(x: Tensor, axis=-1):
+    return Sigmoid.apply(x, axis=axis)

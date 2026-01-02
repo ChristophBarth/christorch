@@ -1,6 +1,6 @@
 from tensor import Tensor
 
-from ..functional import leaky_relu, relu, tanh
+from ..functional import leaky_relu, relu, sigmoid, softmax, tanh
 from ..module import Module
 
 
@@ -17,3 +17,13 @@ class LeakyReLU(Module):
 class Tanh(Module):
     def forward(self, x: Tensor):
         return tanh(x)
+
+
+class Softmax(Module):
+    def forward(self, x: Tensor, axis=-1):
+        return softmax(x, axis=axis)
+
+
+class Sigmoid(Module):
+    def forward(self, x: Tensor, axis=-1):
+        return sigmoid(x, axis=axis)
