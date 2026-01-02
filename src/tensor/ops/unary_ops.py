@@ -35,3 +35,17 @@ class ReLu(OP):
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
         a = autograd_ctx.parents[0].data
         return (grad_in * (a > 0),)
+
+
+class LeakyReLu(OP):
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, alpha: float = 0.01) -> np.ndarray:
+        autograd_ctx.save_for_backward(alpha)
+        return np.maximum(a, 0)
+
+    @staticmethod
+    def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
+        a = autograd_ctx.parents[0].data
+        alpha = autograd_ctx.saved[0]
+        grad = np.where(a > 0, 1.0, alpha)
+        return (grad_in * grad,)

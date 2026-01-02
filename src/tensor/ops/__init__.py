@@ -1,6 +1,20 @@
 from .binary_ops import Add, Matmul, Mul, Pow, Sub, Truediv
 from .reduction_ops import Sum
 from .reshaping_ops import Reshape, Transpose
-from .unary_ops import Exp, Log, ReLu
+from .unary_ops import Exp, LeakyReLu, Log, ReLu
 
-__all__ = ['Add', 'Sub', 'Mul', 'Truediv', 'Matmul', 'Exp', 'Log', 'ReLu', 'Sum', 'Reshape', 'Transpose', 'Pow']
+__all__ = [
+    'Add',
+    'Sub',
+    'Mul',
+    'Truediv',
+    'Matmul',
+    'Exp',
+    'Log',
+    'ReLu',
+    'Sum',
+    'Reshape',
+    'Transpose',
+    'Pow',
+    'LeakyReLu',
+]
