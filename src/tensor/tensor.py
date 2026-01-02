@@ -217,20 +217,20 @@ class Tensor:
         return ReLu.apply(self)
 
     # ---- constructors ----
-    @staticmethod
-    def zeros(*shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
-        return Tensor(np.zeros(shape, dtype=dtype))
+    @classmethod
+    def zeros(cls, *shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        return cls(np.zeros(shape, dtype=dtype))
 
-    @staticmethod
-    def ones(*shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
-        return Tensor(np.ones(shape, dtype=dtype))
+    @classmethod
+    def ones(cls, *shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        return cls(np.ones(shape, dtype=dtype))
 
-    @staticmethod
+    @classmethod
     def randn(
-        *shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None, requires_grad=False
+        cls, *shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None, requires_grad=False
     ) -> 'Tensor':
         rng = np.random.default_rng(seed)
         arr = rng.standard_normal(size=shape)
         if dtype is not None:
             arr = arr.astype(dtype)
-        return Tensor(arr, requires_grad=requires_grad)
+        return cls(arr, requires_grad=requires_grad)

@@ -1,10 +1,5 @@
-import numpy as np
-
-from tensor import Tensor
+from nn.parameter import Parameter
 
 if __name__ == '__main__':
-    x = Tensor(np.array([-2, 2]))
-    y = x**2
-    grad_dir = np.ones(y.shape)
-    y.backward(grad_dir)
-    print(x.grad)
+    x = Parameter.randn(5, 4)
+    print(type(x))
