@@ -142,6 +142,27 @@ class Tensor:
     def transpose(self, *axes: int) -> 'Tensor':
         return Transpose.apply(self, axes=axes)
 
+    def unsqueeze(x, dim):
+        shape = list(x.shape)
+
+        if dim < 0:
+            dim += len(shape) + 1
+
+        shape.insert(dim, 1)
+        return x.reshape(*shape)
+
+    def squeeze(x, dim=None):
+        shape = list(x.shape)
+
+        if dim is None:
+            shape = [d for d in shape if d != 1]
+        else:
+            if shape[dim] != 1:
+                return x
+            del shape[dim]
+
+        return x.reshape(*shape)
+
     @property
     def T(self) -> 'Tensor':
         # reverse all axes (matches numpy convention)
