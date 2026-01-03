@@ -8,6 +8,7 @@ import numpy as np
 from utils.utils import _normalize_axis
 
 from .ops.binary_ops import Pow
+from .ops.reduction_ops import Max
 
 if TYPE_CHECKING:
     from utils.utils import ArrayLike
@@ -173,7 +174,6 @@ class Tensor:
     def sum(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
         return Sum.apply(self, axis=axis, keepdims=keepdims)
 
-    # TODO: implement this using self.sum / n...
     def mean(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
         # compute sum over axis
         s = Sum.apply(self, axis=axis, keepdims=keepdims)
@@ -188,6 +188,9 @@ class Tensor:
                 n *= self.data.shape[ax]
 
         return s / n
+
+    def max(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False):
+        return Max.apply(self, *axis, keepdims=keepdims)
 
     # ---- elementwise ops ----
     def __add__(self, other: ArrayLike) -> 'Tensor':
