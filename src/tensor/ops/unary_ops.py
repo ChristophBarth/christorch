@@ -98,7 +98,7 @@ class Softmax(OP):
 # TODO: make this work nicely with axis (maybe support multiple axis)
 class Sigmoid(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, x: np.ndarray(), axis=-1):
+    def forward(autograd_ctx: AutogradContext, x: np.ndarray, axis=-1):
         x_max = np.max(x, axis=axis, keepdims=True)
         z = x - x_max
         exp_z = np.exp(z)
