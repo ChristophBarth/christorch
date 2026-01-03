@@ -52,6 +52,3 @@ def cross_entropy_loss(pred: Tensor, label: Tensor, reduction='mean'):
     if reduction == 'mean':
         return losses.mean()
     raise ValueError(f'Invalid reduction: {reduction}')
-
-
-# TODO: nll
