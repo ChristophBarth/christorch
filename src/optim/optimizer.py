@@ -5,7 +5,7 @@ from nn.parameter import Parameter
 
 
 class Optimizer:
-    def __init__(self, parameters: Union[Iterable[Parameter], dict[str, Any]], defaults: dict[str, Any]):
+    def __init__(self, parameters: Union[Iterable[Parameter], List[Dict[str, Any]]], defaults: dict[str, Any]):
         self.defaults = defaults
         self.state: Dict[Any, Dict[str, Any]] = {}  # param -> state dict
         self.param_groups: List[Dict[str, Any]] = []
