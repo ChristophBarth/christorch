@@ -54,6 +54,7 @@ class Tensor:
         else:
             grad_in = _to_numpy(grad_in)
 
+        # TODO: change this to if self is a Parameter instead of _autograd_ctx is None
         if self.requires_grad and (self._autograd_ctx is None or self._retain_grad):
             self.grad = grad_in if self.grad is None else self.grad + grad_in
 
