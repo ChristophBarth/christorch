@@ -45,7 +45,7 @@ class Optimizer:
         if self.validate_hyperparams(**group):
             self.param_groups.append(group)
 
-    def validate_hyperparams(self, **kwars):
+    def validate_hyperparams(self, **kwargs):
         return True
 
     def zero_grad(self, set_to_none=True):
