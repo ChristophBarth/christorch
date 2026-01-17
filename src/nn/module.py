@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Iterator, Tuple
+
 import numpy as np
 
 from nn.parameter import Parameter
@@ -65,14 +67,14 @@ class Module:
         """
         raise NotImplementedError
 
-    def zero_grad(self) -> None:
+    def zero_grad(self, set_to_none=True) -> None:
         """
         Set all parameter gradients in this module (and submodules) to zero.
         """
         for p in self.parameters():
-            p.zero_grad()
+            p.zero_grad(set_to_none=set_to_none)
 
-    def parameters(self):
+    def parameters(self) -> Iterator[Parameter]:
         """
         Yield all parameters in this module and all descendant submodules.
         """
@@ -83,7 +85,7 @@ class Module:
         for submodule in self._modules.values():
             yield from submodule.parameters()
 
-    def named_parameters(self, prefix: str = ''):
+    def named_parameters(self, prefix: str = '') -> Iterator[Tuple[str, Parameter]]:
         """
         Yield ``(name, parameter)`` pairs for this module and submodules.
 
