@@ -42,7 +42,11 @@ class Optimizer:
         for param in group['params']:
             self.state.setdefault(param, {})
 
-        self.param_groups.append(group)
+        if self.validate_hyperparams(**group):
+            self.param_groups.append(group)
+
+    def validate_hyperparams(self, **kwars):
+        return True
 
     def zero_grad(self, set_to_none=True):
         for group in self.param_groups:
