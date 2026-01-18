@@ -28,7 +28,8 @@ class Sum(OP):
 
         axis = _normalize_axis(axis, len(in_shape))
         if not keepdims:
-            for ax in sorted(axis):
+            # expand in descending order so indices don't shift
+            for ax in sorted(axis, reverse=True):
                 grad_in = np.expand_dims(grad_in, axis=ax)
 
         return (np.broadcast_to(grad_in, in_shape),)
