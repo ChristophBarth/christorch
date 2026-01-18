@@ -10,8 +10,13 @@ class ReLU(Module):
 
 
 class LeakyReLU(Module):
-    def forward(self, x: Tensor, alpha: float = 0.01):
-        leaky_relu(x, alpha=alpha)
+    def __init__(self, negative_slope: float = 0.01):
+        super().__init__()
+
+        self.negative_slope = negative_slope
+
+    def forward(self, x: Tensor):
+        return leaky_relu(x, negative_slope=self.negative_slope)
 
 
 class Tanh(Module):
@@ -20,10 +25,14 @@ class Tanh(Module):
 
 
 class Softmax(Module):
-    def forward(self, x: Tensor, axis=-1):
-        return softmax(x, axis=axis)
+    def __init__(self, axis=-1):
+        super().__init__()
+        self.axis = axis
+
+    def forward(self, x: Tensor):
+        return softmax(x, axis=self.axis)
 
 
 class Sigmoid(Module):
-    def forward(self, x: Tensor, axis=-1):
-        return sigmoid(x, axis=axis)
+    def forward(self, x: Tensor):
+        return sigmoid(x)
