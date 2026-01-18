@@ -6,8 +6,8 @@ def relu(x: Tensor) -> Tensor:
     return x.relu()
 
 
-def leaky_relu(x: Tensor, alpha: float = 0.01):
-    return LeakyReLu.apply(x, alpha=alpha)
+def leaky_relu(x: Tensor, negative_slope: float = 0.01):
+    return LeakyReLu.apply(x, negative_slope=negative_slope)
 
 
 def tanh(x: Tensor):
@@ -18,5 +18,5 @@ def softmax(x: Tensor, axis=-1):
     return Softmax.apply(x, axis=axis)
 
 
-def sigmoid(x: Tensor, axis=-1):
-    return Sigmoid.apply(x, axis=axis)
+def sigmoid(x: Tensor):
+    return Sigmoid.apply(x)
