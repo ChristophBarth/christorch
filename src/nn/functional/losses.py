@@ -35,9 +35,9 @@ def cross_entropy_loss(pred: Tensor, label: Tensor, reduction='mean'):
 
     # logsumexp over classes (stable):
     # logsumexp(z) = m + log(sum(exp(z - m)))
-    m = pred.max(dim=1, keepdim=True).values  # (B, 1)
+    m = pred.max(axis=1, keepdims=True)  # (B, 1)
     z = pred - m  # (B, C)
-    lse = m.squeeze(1) + (z.exp().sum(dim=1)).log()  # (B,)
+    lse = m.squeeze(1) + (z.exp().sum(axis=1)).log()  # (B,)
 
     # Pick the logits of the true classes
     true_logits = pred[range(B), label]  # (B,)
