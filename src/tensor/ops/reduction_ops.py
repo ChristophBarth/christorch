@@ -36,9 +36,11 @@ class Sum(OP):
 
 class Max(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, *axis, keepdims=True):
+    def forward(
+        autograd_ctx: AutogradContext, a: np.ndarray, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims=True
+    ):
         autograd_ctx.save_for_backward(axis, keepdims)
-        return a.max(axis=axis)
+        return a.max(axis=axis, keepdims=keepdims)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
