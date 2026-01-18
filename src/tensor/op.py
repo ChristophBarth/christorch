@@ -22,7 +22,7 @@ class AutogradContext:
 
 class OP:
     @classmethod
-    def apply(cls, *args, **kwargs):
+    def apply(cls, *args, **kwargs) -> 'Tensor':
         # local import necessary to avoid circular import
         from .tensor import Tensor
 
@@ -43,7 +43,7 @@ class OP:
         return out
 
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, *xs: np.ndarray, **kwargs):
+    def forward(autograd_ctx: AutogradContext, *xs: np.ndarray, **kwargs) -> np.ndarray:
         raise NotImplementedError
 
     @staticmethod
