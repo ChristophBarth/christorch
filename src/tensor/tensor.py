@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from utils.utils import ArrayLike
 
 from .op import OP, AutogradContext
-from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
+from .ops import Add, Exp, GetItem, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
 
 
 def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
@@ -59,6 +59,7 @@ class Tensor:
 
         if self._autograd_ctx is not None:
             op_cls = self._autograd_ctx[0]
+
             ctx = self._autograd_ctx[1]
 
             grads_out = op_cls.backward(ctx, grad_in)
@@ -117,11 +118,11 @@ class Tensor:
 
     # ---- representation ----
     def __repr__(self) -> str:
-        return f'Tensor(shape={self.shape}, dtype={self.dtype}, data={self.data})'
+        return f'Tensor(shape={self.shape}, dtype={self.dtype}, data={self.data}, grad={self.grad}, requires_grad={self.requires_grad})'
 
     # ---- indexing ----
     def __getitem__(self, idx: Any) -> 'Tensor':
-        return Tensor(self.data[idx])
+        return GetItem.apply(self, idx=idx)
 
     def __setitem__(self, idx: Any, value: ArrayLike) -> None:
         self.data[idx] = _to_numpy(value)
@@ -190,7 +191,7 @@ class Tensor:
         return s / n
 
     def max(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False):
-        return Max.apply(self, *axis, keepdims=keepdims)
+        return Max.apply(self, axis=axis, keepdims=keepdims)
 
     # ---- elementwise ops ----
     def __add__(self, other: ArrayLike) -> 'Tensor':
