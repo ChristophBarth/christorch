@@ -18,7 +18,7 @@ class Exp(OP):
 class Log(OP):
     @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
-        return (np.log(a),)
+        return np.log(a)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
