@@ -1,7 +1,7 @@
 from .binary_ops import Add, Matmul, Mul, Pow, Sub, Truediv
 from .reduction_ops import Sum
 from .reshaping_ops import Reshape, Transpose
-from .unary_ops import Abs, Exp, LeakyReLu, Log, ReLu, Sigmoid, Softmax, Tanh
+from .unary_ops import Abs, Exp, GetItem, LeakyReLu, Log, ReLu, Sigmoid, Softmax, Tanh
 
 __all__ = [
     'Add',
@@ -21,4 +21,5 @@ __all__ = [
     'Softmax',
     'Sigmoid',
     'Abs',
+    'GetItem',
 ]
