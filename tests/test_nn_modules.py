@@ -189,7 +189,7 @@ def test_layernorm_forward_backward():
     var = x.data.var(axis=-1, keepdims=True)
     expected = (x.data - mean) / np.sqrt(var + ln.eps)
 
-    expected = expected * ln.weight.data + ln.bias.data
+    expected = expected * ln.gamma.data + ln.beta.data
     np.testing.assert_allclose(y.data, expected, rtol=1e-5)
 
     y.sum().backward()
@@ -215,7 +215,7 @@ def test_parameters_and_named_parameters():
     assert len(params) == len(named)
     for name, p in named.items():
         assert isinstance(name, str)
-        assert isinstance(p.data, Tensor)
+        assert isinstance(p, Tensor)
 
 
 def test_state_dict_roundtrip():
