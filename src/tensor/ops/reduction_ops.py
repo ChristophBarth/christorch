@@ -28,7 +28,8 @@ class Sum(OP):
 
         axis = _normalize_axis(axis, len(in_shape))
         if not keepdims:
-            for ax in sorted(axis):
+            # expand in descending order so indices don't shift
+            for ax in sorted(axis, reverse=True):
                 grad_in = np.expand_dims(grad_in, axis=ax)
 
         return (np.broadcast_to(grad_in, in_shape),)
@@ -36,9 +37,11 @@ class Sum(OP):
 
 class Max(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, *axis, keepdims=True):
+    def forward(
+        autograd_ctx: AutogradContext, a: np.ndarray, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims=True
+    ):
         autograd_ctx.save_for_backward(axis, keepdims)
-        return a.max(axis=axis)
+        return a.max(axis=axis, keepdims=keepdims)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):

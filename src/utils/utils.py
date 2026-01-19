@@ -49,4 +49,14 @@ def _normalize_axis(axis, ndim):
         return None
     if isinstance(axis, int):
         axis = (axis,)
-    return tuple(ax % ndim for ax in axis)
+
+    out = []
+    for ax in axis:
+        if not (-ndim <= ax < ndim):
+            raise IndexError(f'axis {ax} is out of bounds for array of dimension {ndim}')
+        out.append(ax % ndim)
+
+    out = tuple(out)
+    if len(set(out)) != len(out):
+        raise ValueError(f'duplicate axes in {out}')
+    return out
