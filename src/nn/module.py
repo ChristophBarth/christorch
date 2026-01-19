@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import numpy as np
+
 from nn.parameter import Parameter
 from tensor import Tensor
 
 
 class Module:
     _modules: dict[str, 'Module']
-    _parameters: dict[str, Tensor]
+    _parameters: dict[str, Parameter]
 
     def __init__(self) -> None:
         """
@@ -35,6 +37,11 @@ class Module:
 
         Everything is still set as a normal Python attribute as well.
         """
+        if hasattr(self, '_modules') and key in self._modules and not isinstance(value, Module):
+            del self._modules[key]
+        if hasattr(self, '_parameters') and key in self._parameters and not isinstance(value, Parameter):
+            del self._parameters[key]
+
         # Only register once internal dicts exist (after __init__ begins).
         if hasattr(self, '_modules') and isinstance(value, Module):
             self._modules[key] = value
@@ -111,7 +118,7 @@ class Module:
         """
         return {name: param.data for name, param in self.named_parameters()}
 
-    def load_state_dict(self, state_dict: dict[str, Tensor], strict: bool = True, prefix: str = '') -> None:
+    def load_state_dict(self, state_dict: dict[str, np.ndarray], strict: bool = True, prefix: str = '') -> None:
         """
         Load parameter data from a state dict (recursively).
 
@@ -138,7 +145,7 @@ class Module:
                 raise ValueError(f'Shape mismatch for {key}: {param.data.shape} vs {value.shape}')
 
             # Assign raw data tensor (keeps Parameter wrapper intact).
-            param.data = value.data
+            param.data = value
 
         # Recurse into submodules.
         for name, module in self._modules.items():

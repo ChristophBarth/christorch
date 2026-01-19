@@ -8,12 +8,13 @@ import numpy as np
 from utils.utils import _normalize_axis
 
 from .ops.binary_ops import Pow
+from .ops.reduction_ops import Max
 
 if TYPE_CHECKING:
     from utils.utils import ArrayLike
 
 from .op import OP, AutogradContext
-from .ops import Add, Exp, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
+from .ops import Add, Exp, GetItem, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
 
 
 def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
@@ -58,6 +59,7 @@ class Tensor:
 
         if self._autograd_ctx is not None:
             op_cls = self._autograd_ctx[0]
+
             ctx = self._autograd_ctx[1]
 
             grads_out = op_cls.backward(ctx, grad_in)
@@ -116,11 +118,11 @@ class Tensor:
 
     # ---- representation ----
     def __repr__(self) -> str:
-        return f'Tensor(shape={self.shape}, dtype={self.dtype}, data={self.data})'
+        return f'Tensor(shape={self.shape}, dtype={self.dtype}, data={self.data}, grad={self.grad}, requires_grad={self.requires_grad})'
 
     # ---- indexing ----
     def __getitem__(self, idx: Any) -> 'Tensor':
-        return Tensor(self.data[idx])
+        return GetItem.apply(self, idx=idx)
 
     def __setitem__(self, idx: Any, value: ArrayLike) -> None:
         self.data[idx] = _to_numpy(value)
@@ -142,6 +144,27 @@ class Tensor:
     def transpose(self, *axes: int) -> 'Tensor':
         return Transpose.apply(self, axes=axes)
 
+    def unsqueeze(x, dim):
+        shape = list(x.shape)
+
+        if dim < 0:
+            dim += len(shape) + 1
+
+        shape.insert(dim, 1)
+        return x.reshape(*shape)
+
+    def squeeze(x, dim=None):
+        shape = list(x.shape)
+
+        if dim is None:
+            shape = [d for d in shape if d != 1]
+        else:
+            if shape[dim] != 1:
+                return x
+            del shape[dim]
+
+        return x.reshape(*shape)
+
     @property
     def T(self) -> 'Tensor':
         # reverse all axes (matches numpy convention)
@@ -152,7 +175,6 @@ class Tensor:
     def sum(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
         return Sum.apply(self, axis=axis, keepdims=keepdims)
 
-    # TODO: implement this using self.sum / n...
     def mean(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
         # compute sum over axis
         s = Sum.apply(self, axis=axis, keepdims=keepdims)
@@ -167,6 +189,9 @@ class Tensor:
                 n *= self.data.shape[ax]
 
         return s / n
+
+    def max(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False):
+        return Max.apply(self, axis=axis, keepdims=keepdims)
 
     # ---- elementwise ops ----
     def __add__(self, other: ArrayLike) -> 'Tensor':
@@ -217,20 +242,20 @@ class Tensor:
         return ReLu.apply(self)
 
     # ---- constructors ----
-    @staticmethod
-    def zeros(*shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
-        return Tensor(np.zeros(shape, dtype=dtype))
+    @classmethod
+    def zeros(cls, *shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        return cls(np.zeros(shape, dtype=dtype))
 
-    @staticmethod
-    def ones(*shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
-        return Tensor(np.ones(shape, dtype=dtype))
+    @classmethod
+    def ones(cls, *shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        return cls(np.ones(shape, dtype=dtype))
 
-    @staticmethod
+    @classmethod
     def randn(
-        *shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None, requires_grad=False
+        cls, *shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None, requires_grad=False
     ) -> 'Tensor':
         rng = np.random.default_rng(seed)
         arr = rng.standard_normal(size=shape)
         if dtype is not None:
             arr = arr.astype(dtype)
-        return Tensor(arr, requires_grad=requires_grad)
+        return cls(arr, requires_grad=requires_grad)
