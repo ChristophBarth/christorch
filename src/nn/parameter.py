@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
@@ -7,7 +6,6 @@ from tensor import Tensor
 from utils.utils import ArrayLike
 
 
-@dataclass(init=False)
 class Parameter(Tensor):
     """
     A Tensor subclass that marks learnable weights.
