@@ -61,7 +61,7 @@ class SGD(Optimizer):
                 nesterov = group['nesterov']
 
                 for p in group['params']:
-                    g = getattr(p, 'grad', None)
+                    g = p.grad
                     if g is None:
                         continue
 
@@ -70,24 +70,24 @@ class SGD(Optimizer):
 
                     # Classic L2 weight decay (adds to gradient)
                     if weight_decay != 0.0:
-                        # d_p = d_p + weight_decay * p
-                        d_p = d_p.add(p, alpha=weight_decay)
+                        d_p += p.data * weight_decay
 
                     if momentum != 0.0:
                         st = self.state[p]
                         if 'momentum_buffer' not in st:
-                            # buf = d_p.clone()
-                            buf = st['momentum_buffer'] = d_p.clone()
+                            # buf = d_p.copy()
+                            buf = st['momentum_buffer'] = d_p.copy()
                         else:
                             buf = st['momentum_buffer']
                             # buf = momentum*buf + (1-dampening)*d_p
-                            buf.mul_(momentum).add_(d_p, alpha=(1.0 - dampening))
+                            buf *= momentum
+                            buf += d_p * (1.0 - dampening)
 
                         if nesterov:
                             # d_p = d_p + momentum*buf
-                            d_p = d_p.add(buf, alpha=momentum)
+                            d_p += buf * momentum
                         else:
                             d_p = buf
 
                     # p = p - lr * d_p
-                    p.add_(d_p, alpha=-lr)
+                    p.data -= lr * d_p
