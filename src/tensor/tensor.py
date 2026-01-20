@@ -28,7 +28,7 @@ def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
     return arr
 
 
-@dataclass
+@dataclass(eq=False)
 class Tensor:
     """
     Minimal Tensor wrapper around numpy.ndarray.
