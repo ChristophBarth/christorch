@@ -71,7 +71,8 @@ class Tensor:
         if new_data.shape != self.data.shape:
             raise ValueError(f'in-place op would change shape {self.data.shape} -> {new_data.shape}')
 
-        self.data = new_data
+        # TODO: this makes the operation truly inplace on the numpy level as well - since kernel methods are out of place, we copy the values in the existing buffer here - not optimal for performance but nice since kernel method can be reused. To make it more efficient, I would have to use a numpy-inplace method, which would require a seperate kernel method defeating the purpose of the kernel method alltogether.
+        self.data[...] = new_data
         return self
 
     def backward(self, grad_in: np.ndarray = None):
@@ -228,7 +229,7 @@ class Tensor:
         return Add.apply(self, other)
 
     def add_(self, other: ArrayLike) -> 'Tensor':
-        return self._inplace_from_kernel(Add, self, other)
+        return self._inplace_from_kernel(Add, other)
 
     def __iadd__(self, other: ArrayLike) -> 'Tensor':
         return self.add_(other)
@@ -240,7 +241,7 @@ class Tensor:
         return Sub.apply(self, other)
 
     def sub_(self, other: ArrayLike) -> 'Tensor':
-        return self._inplace_from_kernel(Sub, self, other)
+        return self._inplace_from_kernel(Sub, other)
 
     def __isub__(self, other: ArrayLike) -> 'Tensor':
         return self.sub_(other)
@@ -252,7 +253,7 @@ class Tensor:
         return Mul.apply(self, other)
 
     def mul_(self, other: ArrayLike) -> 'Tensor':
-        return self._inplace_from_kernel(Mul, self, other)
+        return self._inplace_from_kernel(Mul, other)
 
     def __imul__(self, other: ArrayLike) -> 'Tensor':
         return self.mul_(other)
@@ -264,7 +265,7 @@ class Tensor:
         return Truediv.apply(self, other)
 
     def truediv_(self, other: ArrayLike) -> 'Tensor':
-        return self._inplace_from_kernel(Truediv, self, other)
+        return self._inplace_from_kernel(Truediv, other)
 
     def __itruediv__(self, other: ArrayLike) -> 'Tensor':
         return self.truediv_(other)
@@ -283,6 +284,9 @@ class Tensor:
 
     def pow_(self, exponent) -> 'Tensor':
         return self._inplace_from_kernel(Pow, exponent=exponent)
+
+    def __ipow__(self, exponent):
+        return self.pow_(exponent)
 
     # ---- matrix multiply ----
     def __matmul__(self, other: ArrayLike) -> 'Tensor':
