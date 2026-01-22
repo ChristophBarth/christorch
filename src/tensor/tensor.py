@@ -63,9 +63,9 @@ class Tensor:
                 'Wrap the mutation in no_grad() (e.g. optimizer step) or use out-of-place ops.'
             )
 
-    def _inplace_from_kernel(self, kernel, *args, **kwargs):
+    def _inplace_from_kernel(self, OP_cls: Type[OP], *args, **kwargs):
         arg_datas = [a.data if isinstance(a, Tensor) else a for a in args]
-        new_data = kernel(self.data, arg_datas, **kwargs)
+        new_data = OP_cls.kernel(self.data, *arg_datas, **kwargs)
 
         # enforce true in-place semantics (same shape)
         if new_data.shape != self.data.shape:
