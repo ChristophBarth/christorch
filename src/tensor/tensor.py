@@ -227,11 +227,23 @@ class Tensor:
     def __add__(self, other: ArrayLike) -> 'Tensor':
         return Add.apply(self, other)
 
+    def add_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Add, self, other)
+
+    def __iadd__(self, other: ArrayLike) -> 'Tensor':
+        return self.add_(other)
+
     def __radd__(self, other: ArrayLike) -> 'Tensor':
         return Add.apply(other, self)
 
     def __sub__(self, other: ArrayLike) -> 'Tensor':
         return Sub.apply(self, other)
+
+    def sub_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Sub, self, other)
+
+    def __isub__(self, other: ArrayLike) -> 'Tensor':
+        return self.sub_(other)
 
     def __rsub__(self, other: ArrayLike) -> 'Tensor':
         return Sub.apply(other, self)
@@ -239,11 +251,23 @@ class Tensor:
     def __mul__(self, other: ArrayLike) -> 'Tensor':
         return Mul.apply(self, other)
 
+    def mul_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Mul, self, other)
+
+    def __imul__(self, other: ArrayLike) -> 'Tensor':
+        return self.mul_(other)
+
     def __rmul__(self, other: ArrayLike) -> 'Tensor':
         return Mul.apply(other, self)
 
     def __truediv__(self, other: ArrayLike) -> 'Tensor':
         return Truediv.apply(self, other)
+
+    def truediv_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Truediv, self, other)
+
+    def __itruediv__(self, other: ArrayLike) -> 'Tensor':
+        return self.truediv_(other)
 
     def __rtruediv__(self, other: ArrayLike) -> 'Tensor':
         return Truediv.apply(other, self)
@@ -251,12 +275,24 @@ class Tensor:
     def __neg__(self) -> 'Tensor':
         return Mul.apply(self, -1)
 
+    def neg_(self) -> Tensor:
+        return self._inplace_from_kernel(Mul, -1)
+
     def __pow__(self, exponent):
         return Pow.apply(self, exponent=exponent)
+
+    def pow_(self, exponent) -> 'Tensor':
+        return self._inplace_from_kernel(Pow, exponent=exponent)
 
     # ---- matrix multiply ----
     def __matmul__(self, other: ArrayLike) -> 'Tensor':
         return Matmul.apply(self, other)
+
+    def matmul_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Matmul, other)
+
+    def __imatmul__(self, other: ArrayLike) -> 'Tensor':
+        return self.matmul_(other)
 
     def __rmatmul__(self, other: ArrayLike) -> 'Tensor':
         return Matmul.apply(other, self)
@@ -265,11 +301,20 @@ class Tensor:
     def exp(self) -> 'Tensor':
         return Exp.apply(self)
 
+    def exp_(self) -> 'Tensor':
+        return self._inplace_from_kernel(Exp)
+
     def log(self) -> 'Tensor':
         return Log.apply(self)
 
+    def log_(self):
+        return self._inplace_from_kernel(Log)
+
     def relu(self) -> 'Tensor':
         return ReLu.apply(self)
+
+    def relu_(self):
+        return self._inplace_from_kernel(ReLu)
 
     # ---- constructors ----
     @classmethod
