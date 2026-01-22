@@ -228,8 +228,8 @@ class Tensor:
     def __add__(self, other: ArrayLike) -> 'Tensor':
         return Add.apply(self, other)
 
-    def add_(self, other: ArrayLike) -> 'Tensor':
-        return self._inplace_from_kernel(Add, other)
+    def add_(self, other: ArrayLike, alpha: float = 1.0) -> 'Tensor':
+        return self._inplace_from_kernel(Add, other, alpha=alpha)
 
     def __iadd__(self, other: ArrayLike) -> 'Tensor':
         return self.add_(other)
@@ -240,8 +240,8 @@ class Tensor:
     def __sub__(self, other: ArrayLike) -> 'Tensor':
         return Sub.apply(self, other)
 
-    def sub_(self, other: ArrayLike) -> 'Tensor':
-        return self._inplace_from_kernel(Sub, other)
+    def sub_(self, other: ArrayLike, alpha: float = 1.0) -> 'Tensor':
+        return self._inplace_from_kernel(Sub, other, alpha=alpha)
 
     def __isub__(self, other: ArrayLike) -> 'Tensor':
         return self.sub_(other)

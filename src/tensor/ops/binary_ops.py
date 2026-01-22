@@ -7,8 +7,8 @@ from ..op import OP, AutogradContext
 
 class Add(OP):
     @staticmethod
-    def kernel(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return a + b
+    def kernel(a: np.ndarray, b: np.ndarray, *, alpha: float = 1.0) -> np.ndarray:
+        return a + alpha * b
 
     @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -25,8 +25,8 @@ class Add(OP):
 # TODO: maybe define this as a + (-1 * b) instead?
 class Sub(OP):
     @staticmethod
-    def kernel(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return a - b
+    def kernel(a: np.ndarray, b: np.ndarray, *, alpha: float = 1.0) -> np.ndarray:
+        return a - alpha * b
 
     @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
