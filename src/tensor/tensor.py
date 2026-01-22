@@ -7,6 +7,7 @@ import numpy as np
 
 from utils.utils import _normalize_axis
 
+from .context_recording_grad import is_recording_grad
 from .ops.binary_ops import Pow
 from .ops.reduction_ops import Max
 
@@ -15,6 +16,8 @@ if TYPE_CHECKING:
 
 from .op import OP, AutogradContext
 from .ops import Add, Exp, GetItem, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
+
+# TODO: clean up imports
 
 
 def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
@@ -44,6 +47,33 @@ class Tensor:
         arr = _to_numpy(data, dtype=dtype)
         self.data = arr.copy() if copy else arr
         self.requires_grad = requires_grad
+
+    def _assert_can_inplace(self):
+        # 1) Never mutate tensors that have history (non-leaf).
+        if self._autograd_ctx is not None:
+            raise RuntimeError(
+                'In-place op not allowed on a non-leaf tensor (it has autograd history). '
+                'Use an out-of-place op instead.'
+            )
+
+        # 2) While recording grad, forbid in-place mutation of leaf requires_grad tensors.
+        if is_recording_grad() and self.requires_grad:
+            raise RuntimeError(
+                'In-place op not allowed while recording gradients on a requires_grad tensor. '
+                'Wrap the mutation in no_grad() (e.g. optimizer step) or use out-of-place ops.'
+            )
+
+    def _inplace_from_kernel(self, OP_cls: Type[OP], *args, **kwargs):
+        arg_datas = [a.data if isinstance(a, Tensor) else a for a in args]
+        new_data = OP_cls.kernel(self.data, *arg_datas, **kwargs)
+
+        # enforce true in-place semantics (same shape)
+        if new_data.shape != self.data.shape:
+            raise ValueError(f'in-place op would change shape {self.data.shape} -> {new_data.shape}')
+
+        # TODO: this makes the operation truly inplace on the numpy level as well - since kernel methods are out of place, we copy the values in the existing buffer here - not optimal for performance but nice since kernel method can be reused. To make it more efficient, I would have to use a numpy-inplace method, which would require a seperate kernel method defeating the purpose of the kernel method alltogether.
+        self.data[...] = new_data
+        return self
 
     def backward(self, grad_in: np.ndarray = None):
         if grad_in is None:
@@ -198,11 +228,23 @@ class Tensor:
     def __add__(self, other: ArrayLike) -> 'Tensor':
         return Add.apply(self, other)
 
+    def add_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Add, other)
+
+    def __iadd__(self, other: ArrayLike) -> 'Tensor':
+        return self.add_(other)
+
     def __radd__(self, other: ArrayLike) -> 'Tensor':
         return Add.apply(other, self)
 
     def __sub__(self, other: ArrayLike) -> 'Tensor':
         return Sub.apply(self, other)
+
+    def sub_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Sub, other)
+
+    def __isub__(self, other: ArrayLike) -> 'Tensor':
+        return self.sub_(other)
 
     def __rsub__(self, other: ArrayLike) -> 'Tensor':
         return Sub.apply(other, self)
@@ -210,11 +252,23 @@ class Tensor:
     def __mul__(self, other: ArrayLike) -> 'Tensor':
         return Mul.apply(self, other)
 
+    def mul_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Mul, other)
+
+    def __imul__(self, other: ArrayLike) -> 'Tensor':
+        return self.mul_(other)
+
     def __rmul__(self, other: ArrayLike) -> 'Tensor':
         return Mul.apply(other, self)
 
     def __truediv__(self, other: ArrayLike) -> 'Tensor':
         return Truediv.apply(self, other)
+
+    def truediv_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Truediv, other)
+
+    def __itruediv__(self, other: ArrayLike) -> 'Tensor':
+        return self.truediv_(other)
 
     def __rtruediv__(self, other: ArrayLike) -> 'Tensor':
         return Truediv.apply(other, self)
@@ -222,12 +276,27 @@ class Tensor:
     def __neg__(self) -> 'Tensor':
         return Mul.apply(self, -1)
 
+    def neg_(self) -> Tensor:
+        return self._inplace_from_kernel(Mul, -1)
+
     def __pow__(self, exponent):
         return Pow.apply(self, exponent=exponent)
+
+    def pow_(self, exponent) -> 'Tensor':
+        return self._inplace_from_kernel(Pow, exponent=exponent)
+
+    def __ipow__(self, exponent):
+        return self.pow_(exponent)
 
     # ---- matrix multiply ----
     def __matmul__(self, other: ArrayLike) -> 'Tensor':
         return Matmul.apply(self, other)
+
+    def matmul_(self, other: ArrayLike) -> 'Tensor':
+        return self._inplace_from_kernel(Matmul, other)
+
+    def __imatmul__(self, other: ArrayLike) -> 'Tensor':
+        return self.matmul_(other)
 
     def __rmatmul__(self, other: ArrayLike) -> 'Tensor':
         return Matmul.apply(other, self)
@@ -236,11 +305,20 @@ class Tensor:
     def exp(self) -> 'Tensor':
         return Exp.apply(self)
 
+    def exp_(self) -> 'Tensor':
+        return self._inplace_from_kernel(Exp)
+
     def log(self) -> 'Tensor':
         return Log.apply(self)
 
+    def log_(self):
+        return self._inplace_from_kernel(Log)
+
     def relu(self) -> 'Tensor':
         return ReLu.apply(self)
+
+    def relu_(self):
+        return self._inplace_from_kernel(ReLu)
 
     # ---- constructors ----
     @classmethod
