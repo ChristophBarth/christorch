@@ -50,7 +50,7 @@ class Tensor:
 
     def _assert_can_inplace(self):
         # 1) Never mutate tensors that have history (non-leaf).
-        if self._ctx is not None:
+        if self._autograd_ctx is not None:
             raise RuntimeError(
                 'In-place op not allowed on a non-leaf tensor (it has autograd history). '
                 'Use an out-of-place op instead.'
