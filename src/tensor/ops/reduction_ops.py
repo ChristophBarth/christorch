@@ -9,6 +9,10 @@ from ..op import OP, AutogradContext
 
 class Sum(OP):
     @staticmethod
+    def kernel(a: np.ndarray, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> np.ndarray:
+        return a.sum(axis=axis, keepdims=keepdims)
+
+    @staticmethod
     def forward(
         autograd_ctx: AutogradContext,
         a: np.ndarray,
@@ -16,7 +20,7 @@ class Sum(OP):
         keepdims: bool = False,
     ) -> np.ndarray:
         autograd_ctx.save_for_backward(axis, keepdims)
-        return a.sum(axis=axis, keepdims=keepdims)
+        return Sum.kernel(a, axis=axis, keepdims=keepdims)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -37,11 +41,15 @@ class Sum(OP):
 
 class Max(OP):
     @staticmethod
+    def kernel(a: np.ndarray, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = True) -> np.ndarray:
+        return a.max(axis=axis, keepdims=keepdims)
+
+    @staticmethod
     def forward(
         autograd_ctx: AutogradContext, a: np.ndarray, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims=True
     ):
         autograd_ctx.save_for_backward(axis, keepdims)
-        return a.max(axis=axis, keepdims=keepdims)
+        return Max.kernel(a, axis=axis, keepdims=keepdims)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):

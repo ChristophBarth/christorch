@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 from .op import OP, AutogradContext
 from .ops import Add, Exp, GetItem, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv
 
+# TODO: clean up imports
+
 
 def _to_numpy(x: ArrayLike, *, dtype: Optional[np.dtype] = None) -> np.ndarray:
     """Convert supported inputs to a numpy array."""
