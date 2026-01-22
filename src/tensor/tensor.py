@@ -7,6 +7,7 @@ import numpy as np
 
 from utils.utils import _normalize_axis
 
+from .context_recording_grad import is_recording_grad
 from .ops.binary_ops import Pow
 from .ops.reduction_ops import Max
 
@@ -46,6 +47,32 @@ class Tensor:
         arr = _to_numpy(data, dtype=dtype)
         self.data = arr.copy() if copy else arr
         self.requires_grad = requires_grad
+
+    def _assert_can_inplace(self):
+        # 1) Never mutate tensors that have history (non-leaf).
+        if self._ctx is not None:
+            raise RuntimeError(
+                'In-place op not allowed on a non-leaf tensor (it has autograd history). '
+                'Use an out-of-place op instead.'
+            )
+
+        # 2) While recording grad, forbid in-place mutation of leaf requires_grad tensors.
+        if is_recording_grad() and self.requires_grad:
+            raise RuntimeError(
+                'In-place op not allowed while recording gradients on a requires_grad tensor. '
+                'Wrap the mutation in no_grad() (e.g. optimizer step) or use out-of-place ops.'
+            )
+
+    def _inplace_from_kernel(self, kernel, *args, **kwargs):
+        arg_datas = [a.data if isinstance(a, Tensor) else a for a in args]
+        new_data = kernel(self.data, arg_datas, **kwargs)
+
+        # enforce true in-place semantics (same shape)
+        if new_data.shape != self.data.shape:
+            raise ValueError(f'in-place op would change shape {self.data.shape} -> {new_data.shape}')
+
+        self.data = new_data
+        return self
 
     def backward(self, grad_in: np.ndarray = None):
         if grad_in is None:
