@@ -47,7 +47,7 @@ class OP:
         return out
 
     @staticmethod
-    def kernel(autograd_ctx: AutogradContext, *xs: np.ndarray, **kwargs) -> np.ndarray:
+    def kernel(*xs: np.ndarray, **kwargs) -> np.ndarray:
         raise NotImplementedError
 
     @staticmethod
