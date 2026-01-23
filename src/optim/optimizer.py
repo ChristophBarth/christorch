@@ -45,8 +45,14 @@ class Optimizer:
         self.validate_hyperparams(**group)
         self.param_groups.append(group)
 
-    def validate_hyperparams(self, **kwargs):
-        return
+    @abstractmethod
+    def validate_hyperparams(self, **kwargs) -> None:
+        """
+        Raises a Value error if hyperparameters are invalid for given optimizer.
+        :param kwargs:
+        :return: None
+        """
+        return None
 
     def zero_grad(self, set_to_none=True):
         for group in self.param_groups:
