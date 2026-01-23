@@ -1,4 +1,4 @@
-from tensor import Tensor
+from christorch.tensor import Tensor
 
 from ..functional import mae_loss, mse_loss
 from ..functional.losses import cross_entropy_loss

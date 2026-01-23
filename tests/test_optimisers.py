@@ -7,8 +7,8 @@
 import numpy as np
 import pytest
 
-from nn.parameter import Parameter
-from optim.optimizers.sgd import SGD
+from christorch.nn import Parameter
+from christorch.optim import SGD
 
 # ----------------------------
 # Optimizer base class tests

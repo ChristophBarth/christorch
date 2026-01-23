@@ -1,6 +1,6 @@
 import numpy as np
 
-from nn.modules import (
+from christorch.nn.modules import (
     CrossEntropyLoss,
     LayerNorm,
     LeakyReLU,
@@ -13,7 +13,7 @@ from nn.modules import (
     Softmax,
     Tanh,
 )
-from tensor import Tensor
+from christorch.tensor import Tensor
 
 # ============================================================
 # Activations

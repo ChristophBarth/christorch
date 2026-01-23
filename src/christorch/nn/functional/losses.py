@@ -1,5 +1,5 @@
-from tensor import Tensor
-from tensor.ops import Abs
+from christorch.tensor import Tensor
+from christorch.tensor.ops import Abs
 
 
 def mse_loss(pred: Tensor, label: Tensor, reduction: str = 'mean') -> Tensor:

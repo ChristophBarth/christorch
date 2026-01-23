@@ -4,8 +4,8 @@ from typing import Iterator, Tuple
 
 import numpy as np
 
-from nn.parameter import Parameter
-from tensor import Tensor
+from christorch.nn.parameter import Parameter
+from christorch.tensor import Tensor
 
 
 class Module:

@@ -1,4 +1,4 @@
-from tensor import Tensor
+from christorch.tensor import Tensor
 
 from ..module import Module
 from ..parameter import Parameter

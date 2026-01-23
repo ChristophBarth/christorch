@@ -2,7 +2,7 @@ from typing import Optional, Tuple, Union
 
 import numpy as np
 
-from utils.utils import _normalize_axis
+from christorch.utils.utils import _normalize_axis
 
 from ..op import OP, AutogradContext
 

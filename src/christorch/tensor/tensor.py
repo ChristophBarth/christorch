@@ -5,14 +5,14 @@ from typing import TYPE_CHECKING, Any, Optional, Tuple, Type, Union
 
 import numpy as np
 
-from utils.utils import _normalize_axis
+from christorch.utils.utils import _normalize_axis
 
 from .context_recording_grad import is_recording_grad
 from .ops.binary_ops import Pow
 from .ops.reduction_ops import Max
 
 if TYPE_CHECKING:
-    from utils.utils import ArrayLike
+    from christorch.utils.utils import ArrayLike
 
 from .op import OP, AutogradContext
 from .ops import Add, Exp, GetItem, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv

@@ -1,6 +1,6 @@
 import numpy as np
 
-from utils.utils import _unbroadcast
+from christorch.utils.utils import _unbroadcast
 
 from ..op import OP, AutogradContext
 

@@ -1,6 +1,6 @@
 import numpy as np
 
-from tensor import Tensor
+from christorch.tensor import Tensor
 
 
 def test_add_inplace_matches_numpy_and_returns_self():

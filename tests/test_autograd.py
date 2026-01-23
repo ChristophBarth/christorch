@@ -3,9 +3,8 @@
 
 import numpy as np
 
-from tensor import Tensor
-from tensor.context_recording_grad import no_grad
-from tensor.ops import Add, Exp, Truediv
+from christorch.tensor import Tensor, no_grad
+from christorch.tensor.ops import Add, Exp, Truediv
 
 
 def _op_cls(op):

@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Any, Tuple
 
 import numpy as np
 
-from utils.utils import ArrayLike
+from christorch.utils.utils import ArrayLike
 
 from .context_recording_grad import is_recording_grad
 
