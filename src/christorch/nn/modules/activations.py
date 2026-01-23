@@ -1,7 +1,6 @@
-from christorch.tensor import Tensor
-
+from ...tensor import Tensor
+from .. import Module
 from ..functional import leaky_relu, relu, sigmoid, softmax, tanh
-from ..module import Module
 
 
 class ReLU(Module):

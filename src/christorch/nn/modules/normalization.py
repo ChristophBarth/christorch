@@ -1,7 +1,5 @@
-from christorch.tensor import Tensor
-
-from ..module import Module
-from ..parameter import Parameter
+from ... import Tensor
+from .. import Module, Parameter
 
 
 class LayerNorm(Module):

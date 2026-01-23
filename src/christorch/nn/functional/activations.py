@@ -1,5 +1,5 @@
-from christorch.tensor import Tensor
-from christorch.tensor.ops import LeakyReLu, Sigmoid, Softmax, Tanh
+from ... import Tensor
+from ...tensor.ops import LeakyReLu, Sigmoid, Softmax, Tanh
 
 
 def relu(x: Tensor) -> Tensor:

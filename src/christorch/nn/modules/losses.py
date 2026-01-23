@@ -1,8 +1,6 @@
-from christorch.tensor import Tensor
-
-from ..functional import mae_loss, mse_loss
-from ..functional.losses import cross_entropy_loss
-from ..module import Module
+from ...tensor import Tensor
+from .. import Module
+from ..functional import cross_entropy_loss, mae_loss, mse_loss
 
 
 class MSELoss(Module):

@@ -12,7 +12,7 @@ from .ops.binary_ops import Pow
 from .ops.reduction_ops import Max
 
 if TYPE_CHECKING:
-    from christorch.utils.utils import ArrayLike
+    from ..utils.utils import ArrayLike
 
 from .op import OP, AutogradContext
 from .ops import Add, Exp, GetItem, Log, Matmul, Mul, ReLu, Reshape, Sub, Sum, Transpose, Truediv

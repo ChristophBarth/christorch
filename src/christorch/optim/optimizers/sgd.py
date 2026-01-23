@@ -1,9 +1,8 @@
 from typing import Any, Iterable, Union
 
-from christorch.nn.parameter import Parameter
-from christorch.tensor.context_recording_grad import no_grad
-
-from ..optimizer import Optimizer
+from ... import no_grad
+from ...nn import Parameter
+from .. import Optimizer
 
 
 class SGD(Optimizer):

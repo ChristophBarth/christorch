@@ -1,7 +1,7 @@
 from abc import abstractmethod
 from typing import Any, Dict, Iterable, List, Union
 
-from christorch.nn.parameter import Parameter
+from ..nn import Parameter
 
 
 class Optimizer:

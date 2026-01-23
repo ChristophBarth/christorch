@@ -3,12 +3,11 @@ from typing import TYPE_CHECKING, Any, Tuple
 
 import numpy as np
 
-from christorch.utils.utils import ArrayLike
-
+from ..utils.utils import ArrayLike
 from .context_recording_grad import is_recording_grad
 
 if TYPE_CHECKING:
-    from .tensor import Tensor  # for type hints only
+    from . import Tensor  # for type hints only
 
 
 @dataclass
