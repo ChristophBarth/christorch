@@ -5,8 +5,7 @@ from typing import TYPE_CHECKING, Any, Optional, Tuple, Type, Union
 
 import numpy as np
 
-from christorch.utils.utils import _normalize_axis
-
+from ..utils.utils import _normalize_axis
 from .context_recording_grad import is_recording_grad
 from .ops.binary_ops import Pow
 from .ops.reduction_ops import Max
