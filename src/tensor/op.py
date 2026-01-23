@@ -30,17 +30,25 @@ class OP:
             return x if isinstance(x, Tensor) else Tensor(x)
 
         tensors = tuple(to_tensor(a) for a in args)
-        autograd_ctx = AutogradContext(parents=tensors)
-
-        out_data = cls.forward(autograd_ctx, *(t.data for t in tensors), **kwargs)
 
         requires_grad = any(t.requires_grad for t in tensors) and is_recording_grad()
+
+        if requires_grad:
+            autograd_ctx = AutogradContext(parents=tensors)
+            out_data = cls.forward(autograd_ctx, *(t.data for t in tensors), **kwargs)
+        else:
+            out_data = cls.kernel(*(t.data for t in tensors), **kwargs)
+
         out = Tensor(out_data, requires_grad=requires_grad)
 
         if requires_grad:
             out._autograd_ctx = (cls, autograd_ctx)
 
         return out
+
+    @staticmethod
+    def kernel(*xs: np.ndarray, **kwargs) -> np.ndarray:
+        raise NotImplementedError
 
     @staticmethod
     def forward(autograd_ctx: AutogradContext, *xs: np.ndarray, **kwargs) -> np.ndarray:

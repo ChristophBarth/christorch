@@ -7,8 +7,12 @@ from ..op import OP, AutogradContext
 
 class Add(OP):
     @staticmethod
+    def kernel(a: np.ndarray, b: np.ndarray, *, alpha: float = 1.0) -> np.ndarray:
+        return a + alpha * b
+
+    @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return a + b
+        return Add.kernel(a, b)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -21,8 +25,12 @@ class Add(OP):
 # TODO: maybe define this as a + (-1 * b) instead?
 class Sub(OP):
     @staticmethod
+    def kernel(a: np.ndarray, b: np.ndarray, *, alpha: float = 1.0) -> np.ndarray:
+        return a - alpha * b
+
+    @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
-        return a - b
+        return Sub.kernel(a, b)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -33,8 +41,12 @@ class Sub(OP):
 
 class Mul(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    def kernel(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         return a * b
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return Mul.kernel(a, b)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -45,8 +57,12 @@ class Mul(OP):
 
 class Truediv(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    def kernel(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         return a / b
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return Truediv.kernel(a, b)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -57,8 +73,12 @@ class Truediv(OP):
 
 class Matmul(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    def kernel(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         return a @ b
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return Matmul.kernel(a, b)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -70,13 +90,17 @@ class Matmul(OP):
 
 class Pow(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, exponent=0) -> np.ndarray:
+    def kernel(a: np.ndarray, exponent: float = 0.0) -> np.ndarray:
+        return a**exponent
+
+    # TODO: think about wether  exponent = 0 is a good standard here?
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, exponent: float = 0.0) -> np.ndarray:
         if not np.isscalar(exponent):
             raise ValueError(f'Pow only implemented for scalar exponentes - got {exponent}')
 
-        out = a**exponent
         autograd_ctx.save_for_backward(exponent)
-        return out
+        return Pow.kernel(a, exponent=exponent)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):

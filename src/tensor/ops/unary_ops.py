@@ -5,8 +5,12 @@ from ..op import OP, AutogradContext
 
 class Exp(OP):
     @staticmethod
+    def kernel(a: np.ndarray):
+        return np.exp(a)
+
+    @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
-        out = np.exp(a)
+        out = Exp.kernel(a)
         autograd_ctx.save_for_backward(out)
         return out
 
@@ -17,8 +21,12 @@ class Exp(OP):
 
 class Log(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+    def kernel(a: np.ndarray):
         return np.log(a)
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+        return Log.kernel(a)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -28,8 +36,12 @@ class Log(OP):
 
 class Abs(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+    def kernel(a: np.ndarray):
         return np.abs(a)
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+        return Abs.kernel(a)
 
     # TODO: check if return shape matches here! think it should be tuple
     @staticmethod
@@ -40,8 +52,12 @@ class Abs(OP):
 
 class ReLu(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+    def kernel(a: np.ndarray):
         return np.maximum(a, 0)
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
+        return ReLu.kernel(a)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -51,9 +67,13 @@ class ReLu(OP):
 
 class LeakyReLu(OP):
     @staticmethod
+    def kernel(a: np.ndarray, negative_slope: float = 0.01):
+        return np.where(a > 0, a, negative_slope * a)
+
+    @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray, negative_slope: float = 0.01) -> np.ndarray:
         autograd_ctx.save_for_backward(negative_slope)
-        return np.where(a > 0, a, negative_slope * a)
+        return LeakyReLu.kernel(a, negative_slope=negative_slope)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -65,8 +85,12 @@ class LeakyReLu(OP):
 
 class Tanh(OP):
     @staticmethod
+    def kernel(a: np.ndarray):
+        return np.tanh(a)
+
+    @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray) -> np.ndarray:
-        out = np.tanh(a)
+        out = Tanh.kernel(a)
         autograd_ctx.save_for_backward(out)
         return out
 
@@ -77,13 +101,18 @@ class Tanh(OP):
         return (grad_in * (1 - y**2),)
 
 
-# TODO: make this work nicely with axis (maybe support multiple axis)
+# TODO: maybe make this work multiple axis
 class Softmax(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, x: np.ndarray, axis: int = -1):
+    def kernel(x: np.ndarray, axis: int = -1):
         x_max = np.max(x, axis=axis, keepdims=True)
         exp_z = np.exp(x - x_max)
         y = exp_z / np.sum(exp_z, axis=axis, keepdims=True)
+        return y
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, x: np.ndarray, axis: int = -1):
+        y = Softmax.kernel(x, axis=axis)
         autograd_ctx.save_for_backward(y)
         autograd_ctx.save_for_backward(axis)
         return y
@@ -100,7 +129,7 @@ class Softmax(OP):
 # TODO: make this work nicely with axis (maybe support multiple axis)
 class Sigmoid(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, x: np.ndarray):
+    def kernel(x: np.ndarray):
         # Numerically stable sigmoid
         # For x >= 0: 1 / (1 + exp(-x))
         # For x < 0:  exp(x) / (1 + exp(x))  (avoids overflow of exp(-x))
@@ -114,6 +143,11 @@ class Sigmoid(OP):
         exp_x = np.exp(x[neg])
         y[neg] = exp_x / (1.0 + exp_x)
 
+        return y
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, x: np.ndarray):
+        y = Sigmoid.kernel(x)
         autograd_ctx.save_for_backward(y)
         return y
 
@@ -126,9 +160,13 @@ class Sigmoid(OP):
 
 class GetItem(OP):
     @staticmethod
+    def kernel(a: np.ndarray, idx=None):
+        return a[idx]
+
+    @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray, idx=None) -> np.ndarray:
         autograd_ctx.save_for_backward(idx, a.shape)
-        return a[idx]
+        return GetItem.kernel(a, idx=idx)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):

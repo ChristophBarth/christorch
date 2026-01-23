@@ -29,4 +29,14 @@ def make_errror():
 
 
 if __name__ == '__main__':
-    lololol()
+    x = Tensor(np.array([[1.0, 2.0], [3.0, 4.0]]))
+    y = Tensor(np.array([[10.0, 20.0], [30.0, 40.0]]))
+
+    x0 = x.data.copy()
+    ptr0 = x.data.__array_interface__['data'][0]
+
+    out = x.add_(y)
+
+    assert out is x
+    assert x.data.__array_interface__['data'][0] == ptr0
+    np.testing.assert_allclose(x.data, x0 + y.data)

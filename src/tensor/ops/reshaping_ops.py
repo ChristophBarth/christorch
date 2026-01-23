@@ -5,10 +5,14 @@ from ..op import OP, AutogradContext
 
 class Transpose(OP):
     @staticmethod
+    def kernel(a: np.ndarray, axes: tuple[int, ...] = ()):
+        return a.transpose(*axes)
+
+    @staticmethod
     def forward(autograd_ctx: AutogradContext, a: np.ndarray, axes: tuple[int, ...] = ()):
         used_axes = axes if len(axes) > 0 else tuple(reversed(range(a.ndim)))
         autograd_ctx.save_for_backward(used_axes)
-        return a.transpose(*axes)
+        return Transpose.kernel(a, axes=axes)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
@@ -24,8 +28,12 @@ class Transpose(OP):
 
 class Reshape(OP):
     @staticmethod
-    def forward(autograd_ctx: AutogradContext, a: np.ndarray, shape: tuple[int, ...] = ()):
+    def kernel(a: np.ndarray, shape: tuple[int, ...] = ()):
         return a.reshape(*shape)
+
+    @staticmethod
+    def forward(autograd_ctx: AutogradContext, a: np.ndarray, shape: tuple[int, ...] = ()):
+        return Reshape.kernel(a, shape=shape)
 
     @staticmethod
     def backward(autograd_ctx: AutogradContext, grad_in: np.ndarray):
