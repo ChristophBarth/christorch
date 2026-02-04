@@ -1,5 +1,6 @@
 from ... import Tensor
-from .. import Module, Parameter
+from ..module import Module
+from ..parameter import Parameter
 
 
 class LayerNorm(Module):

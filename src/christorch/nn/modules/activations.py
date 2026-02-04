@@ -1,6 +1,6 @@
-from ...tensor import Tensor
-from .. import Module
+from ... import Tensor
 from ..functional import leaky_relu, relu, sigmoid, softmax, tanh
+from ..module import Module
 
 
 class ReLU(Module):

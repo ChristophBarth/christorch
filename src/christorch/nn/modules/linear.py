@@ -1,6 +1,7 @@
 import numpy as np
 
-from .. import Module, Parameter
+from ..module import Module
+from ..parameter import Parameter
 
 
 class Linear(Module):
