@@ -74,6 +74,7 @@ class Tensor:
         self.data[...] = new_data
         return self
 
+    # TODO: optimise - profiler shows a significant amount of time is being spent in to_numpy called from here!
     def backward(self, grad_in: np.ndarray = None):
         if grad_in is None:
             if self.ndim == 0:
