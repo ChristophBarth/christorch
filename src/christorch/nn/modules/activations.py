@@ -1,4 +1,4 @@
-from ... import Tensor
+from ...tensor import Tensor
 from ..functional import leaky_relu, relu, sigmoid, softmax, tanh
 from ..module import Module
 

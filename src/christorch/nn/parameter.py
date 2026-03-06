@@ -2,8 +2,8 @@ from typing import Optional
 
 import numpy as np
 
-from christorch.tensor import Tensor
-from christorch.utils.utils import ArrayLike
+from ..tensor import Tensor
+from ..utils.utils import ArrayLike
 
 
 class Parameter(Tensor):

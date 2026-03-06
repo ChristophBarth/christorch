@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Union
 import numpy as np
 
 if TYPE_CHECKING:
-    from .. import Tensor
+    from ..tensor import Tensor
 
 ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
 

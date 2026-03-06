@@ -1,4 +1,4 @@
-from ... import Tensor
+from ...tensor import Tensor
 from ..functional import cross_entropy_loss, mae_loss, mse_loss
 from ..module import Module
 

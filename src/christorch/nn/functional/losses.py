@@ -1,4 +1,4 @@
-from ... import Tensor
+from ...tensor import Tensor
 from ...tensor.ops import Abs
 
 

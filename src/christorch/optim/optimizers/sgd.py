@@ -1,8 +1,8 @@
 from typing import Any, Iterable, Union
 
-from ... import no_grad
-from ...nn import Parameter
-from .. import Optimizer
+from ...nn.parameter import Parameter
+from ...tensor.context_recording_grad import no_grad
+from ..optimizer import Optimizer
 
 
 class SGD(Optimizer):
