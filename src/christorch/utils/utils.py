@@ -45,6 +45,7 @@ def _unbroadcast(x: np.ndarray, target_shape: tuple[int, ...]) -> np.ndarray:
 
 
 def _normalize_axis(axis, ndim):
+    """Normalize axis input to a tuple of non-negative unique indices."""
     if axis is None:
         return None
     if isinstance(axis, int):

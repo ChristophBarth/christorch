@@ -3,6 +3,14 @@ from ...tensor.ops import Abs
 
 
 def mse_loss(pred: Tensor, label: Tensor, reduction: str = 'mean') -> Tensor:
+    """
+    Mean squared error loss.
+
+    Args:
+        pred: Predicted values.
+        label: Target values.
+        reduction: ``'mean'`` or ``'sum'``.
+    """
     sq_diff = (pred - label) ** 2
     if reduction == 'mean':
         return sq_diff.mean()
@@ -12,7 +20,15 @@ def mse_loss(pred: Tensor, label: Tensor, reduction: str = 'mean') -> Tensor:
         raise ValueError(f'reduction mode {reduction} unknown - must be mean or sum')
 
 
-def mae_loss(pred: Tensor, label: Tensor, reduction='mean'):
+def mae_loss(pred: Tensor, label: Tensor, reduction='mean') -> Tensor:
+    """
+    Mean absolute error loss.
+
+    Args:
+        pred: Predicted values.
+        label: Target values.
+        reduction: ``'mean'`` or ``'sum'``.
+    """
     abs_diff = Abs.apply(pred - label)
     if reduction == 'mean':
         return abs_diff.mean()
@@ -22,12 +38,17 @@ def mae_loss(pred: Tensor, label: Tensor, reduction='mean'):
         raise ValueError(f'reduction mode {reduction} unknown - must be mean or sum')
 
 
-def cross_entropy_loss(pred: Tensor, label: Tensor, reduction='mean'):
+def cross_entropy_loss(pred: Tensor, label: Tensor, reduction='mean') -> Tensor:
     """
+    Cross-entropy loss over class logits.
 
-    :param pred: raw logits in - shape (batch_size, num_classes)
-    :param label: class indices - shape (batch_size,)
-    :return: scalar Tensor holding cross entropy loss
+    Args:
+        pred: Raw logits of shape ``(batch_size, num_classes)``.
+        label: Class indices of shape ``(batch_size,)``.
+        reduction: ``'none'``, ``'sum'``, or ``'mean'``.
+
+    Returns:
+        Tensor: Per-sample loss or reduced scalar depending on ``reduction``.
     """
 
     # Shapes

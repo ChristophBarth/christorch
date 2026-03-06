@@ -6,9 +6,12 @@ from .. import Optimizer
 
 
 class SGD(Optimizer):
+    """Stochastic gradient descent with optional momentum-style variants."""
+
     ALLOWED_KEYS = {'params', 'lr', 'momentum', 'dampening', 'weight_decay', 'nesterov'}
 
     def validate_hyperparams(self, **kwargs):
+        """Validate SGD hyperparameters and group keys."""
         extra = set(kwargs.keys()) - self.ALLOWED_KEYS
         if extra:
             raise KeyError(f'SGD: unexpected hyperparameters {sorted(extra)}')
@@ -51,6 +54,7 @@ class SGD(Optimizer):
         super().__init__(params, defaults)
 
     def step(self):
+        """Apply one SGD update to all parameters with available gradients."""
         with no_grad():
             for group in self.param_groups:
                 lr = group['lr']

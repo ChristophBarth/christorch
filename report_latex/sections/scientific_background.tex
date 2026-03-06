@@ -1,0 +1,16 @@
+\section{Scientific and Mathematical Background}
+
+\subsection{Computational Graphs and Reverse-Mode AD}
+Christorch follows the computational-graph paradigm: each forward operation creates a node with references to parent tensors.
+For scalar objective functions, gradients are computed by reverse traversal using the chain rule:
+\begin{equation}
+  y=f(x),\; z=g(y) \Rightarrow \frac{\partial z}{\partial x}=\frac{\partial z}{\partial y}\frac{\partial y}{\partial x}.
+\end{equation}
+
+\subsection{Tensor Algebra and Broadcasting}
+The framework supports elementwise operations, matrix multiplication, reshaping, indexing, and reductions.
+Numpy broadcasting rules are used in forward passes; backward propagation reduces gradients to original input shapes.
+
+\subsection{Losses and Optimization}
+The package includes MSE, MAE, and cross-entropy losses.
+Parameters are updated via stochastic gradient descent with optional momentum, dampening, weight decay, and Nesterov acceleration.

@@ -48,6 +48,7 @@ class Tensor:
         self.requires_grad = requires_grad
 
     def _assert_can_inplace(self):
+        """Raise if an in-place update would invalidate autograd semantics."""
         # 1) Never mutate tensors that have history (non-leaf).
         if self._autograd_ctx is not None:
             raise RuntimeError(
@@ -63,6 +64,7 @@ class Tensor:
             )
 
     def _inplace_from_kernel(self, OP_cls: Type[OP], *args, **kwargs):
+        """Apply an op kernel and write the result into this tensor's existing buffer."""
         arg_datas = [a.data if isinstance(a, Tensor) else a for a in args]
         new_data = OP_cls.kernel(self.data, *arg_datas, **kwargs)
 
@@ -76,6 +78,12 @@ class Tensor:
 
     # TODO: optimise - profiler shows a significant amount of time is being spent in to_numpy called from here!
     def backward(self, grad_in: np.ndarray = None):
+        """
+        Backpropagate gradients from this tensor to all reachable parents.
+
+        For scalar tensors, ``grad_in`` defaults to 1. For non-scalar tensors, an
+        explicit seed gradient is required.
+        """
         if grad_in is None:
             if self.ndim == 0:
                 grad_in = _to_numpy(1.0)
@@ -100,15 +108,18 @@ class Tensor:
                     parent.backward(grad_out)
 
     def zero_grad(self, set_to_none=True):
+        """Clear this tensor's gradient buffer."""
         if set_to_none:
             self.grad = None
         else:
             self.grad = np.zeros_like(self.data)
 
     def retain_grad(self):
+        """Retain gradients for non-leaf tensors during backward."""
         self._retain_grad = True
 
     def detach(self):
+        """Return a view-sharing tensor detached from autograd tracking."""
         out = Tensor.__new__(Tensor)  # bypass __init__ to avoid accidentally setting non-leaf flags
         out.data = self.data  # shared storage
         out.requires_grad = False
@@ -118,6 +129,7 @@ class Tensor:
 
     # in place version
     def detach_(self):
+        """Detach this tensor from autograd tracking in-place."""
         self.requires_grad = False
         self._autograd_ctx = None
         self.grad = None
@@ -126,18 +138,22 @@ class Tensor:
     # ---- basic properties ----
     @property
     def shape(self) -> Tuple[int, ...]:
+        """Tuple of tensor dimensions."""
         return self.data.shape
 
     @property
     def ndim(self) -> int:
+        """Number of dimensions."""
         return self.data.ndim
 
     @property
     def dtype(self) -> np.dtype:
+        """Element dtype of the underlying array."""
         return self.data.dtype
 
     @property
     def size(self) -> int:
+        """Total number of elements."""
         return self.data.size
 
     def numpy(self) -> np.ndarray:
@@ -145,6 +161,7 @@ class Tensor:
         return self.data
 
     def copy(self, requires_grad: bool | None = None) -> 'Tensor':
+        """Return a data copy, optionally overriding ``requires_grad``."""
         return Tensor(self.data.copy(), requires_grad=self.requires_grad if requires_grad is None else requires_grad)
 
     # ---- representation ----
@@ -170,12 +187,15 @@ class Tensor:
 
     # ---- reshaping / views ----
     def reshape(self, *shape: int) -> 'Tensor':
+        """Return a reshaped tensor view/copy following Numpy reshape rules."""
         return Reshape.apply(self, shape=shape)
 
     def transpose(self, *axes: int) -> 'Tensor':
+        """Return tensor with permuted axes."""
         return Transpose.apply(self, axes=axes)
 
     def unsqueeze(x, dim):
+        """Insert a size-1 dimension at ``dim``."""
         shape = list(x.shape)
 
         if dim < 0:
@@ -185,6 +205,7 @@ class Tensor:
         return x.reshape(*shape)
 
     def squeeze(x, dim=None):
+        """Remove dimensions of size 1, optionally only at ``dim``."""
         shape = list(x.shape)
 
         if dim is None:
@@ -198,15 +219,18 @@ class Tensor:
 
     @property
     def T(self) -> 'Tensor':
+        """Convenience transpose that reverses all axes."""
         # reverse all axes (matches numpy convention)
         axes = tuple(reversed(range(self.data.ndim)))
         return self.transpose(*axes)
 
     # ---- reductions ----
     def sum(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
+        """Sum tensor elements over ``axis``."""
         return Sum.apply(self, axis=axis, keepdims=keepdims)
 
     def mean(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
+        """Compute mean by dividing ``sum`` by the reduced element count."""
         # compute sum over axis
         s = Sum.apply(self, axis=axis, keepdims=keepdims)
 
@@ -221,7 +245,8 @@ class Tensor:
 
         return s / n
 
-    def max(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False):
+    def max(self, axis: Optional[Union[int, Tuple[int, ...]]] = None, keepdims: bool = False) -> 'Tensor':
+        """Compute maximum over ``axis``."""
         return Max.apply(self, axis=axis, keepdims=keepdims)
 
     # ---- elementwise ops ----
@@ -229,6 +254,7 @@ class Tensor:
         return Add.apply(self, other)
 
     def add_(self, other: ArrayLike, alpha: float = 1.0) -> 'Tensor':
+        """In-place addition ``self += alpha * other``."""
         return self._inplace_from_kernel(Add, other, alpha=alpha)
 
     def __iadd__(self, other: ArrayLike) -> 'Tensor':
@@ -241,6 +267,7 @@ class Tensor:
         return Sub.apply(self, other)
 
     def sub_(self, other: ArrayLike, alpha: float = 1.0) -> 'Tensor':
+        """In-place subtraction ``self -= alpha * other``."""
         return self._inplace_from_kernel(Sub, other, alpha=alpha)
 
     def __isub__(self, other: ArrayLike) -> 'Tensor':
@@ -253,6 +280,7 @@ class Tensor:
         return Mul.apply(self, other)
 
     def mul_(self, other: ArrayLike) -> 'Tensor':
+        """In-place elementwise multiplication."""
         return self._inplace_from_kernel(Mul, other)
 
     def __imul__(self, other: ArrayLike) -> 'Tensor':
@@ -265,6 +293,7 @@ class Tensor:
         return Truediv.apply(self, other)
 
     def truediv_(self, other: ArrayLike) -> 'Tensor':
+        """In-place elementwise true division."""
         return self._inplace_from_kernel(Truediv, other)
 
     def __itruediv__(self, other: ArrayLike) -> 'Tensor':
@@ -277,12 +306,14 @@ class Tensor:
         return Mul.apply(self, -1)
 
     def neg_(self) -> Tensor:
+        """In-place negation."""
         return self._inplace_from_kernel(Mul, -1)
 
     def __pow__(self, exponent):
         return Pow.apply(self, exponent=exponent)
 
     def pow_(self, exponent) -> 'Tensor':
+        """In-place scalar power."""
         return self._inplace_from_kernel(Pow, exponent=exponent)
 
     def __ipow__(self, exponent):
@@ -293,6 +324,7 @@ class Tensor:
         return Matmul.apply(self, other)
 
     def matmul_(self, other: ArrayLike) -> 'Tensor':
+        """In-place matrix multiplication result assignment."""
         return self._inplace_from_kernel(Matmul, other)
 
     def __imatmul__(self, other: ArrayLike) -> 'Tensor':
@@ -303,36 +335,45 @@ class Tensor:
 
     # ---- simple ufunc-style methods ----
     def exp(self) -> 'Tensor':
+        """Elementwise exponential."""
         return Exp.apply(self)
 
     def exp_(self) -> 'Tensor':
+        """In-place elementwise exponential."""
         return self._inplace_from_kernel(Exp)
 
     def log(self) -> 'Tensor':
+        """Elementwise natural logarithm."""
         return Log.apply(self)
 
     def log_(self):
+        """In-place elementwise natural logarithm."""
         return self._inplace_from_kernel(Log)
 
     def relu(self) -> 'Tensor':
+        """Elementwise ReLU activation."""
         return ReLu.apply(self)
 
     def relu_(self):
+        """In-place elementwise ReLU activation."""
         return self._inplace_from_kernel(ReLu)
 
     # ---- constructors ----
     @classmethod
     def zeros(cls, *shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        """Create a tensor filled with zeros."""
         return cls(np.zeros(shape, dtype=dtype))
 
     @classmethod
     def ones(cls, *shape: int, dtype: Optional[np.dtype] = None) -> 'Tensor':
+        """Create a tensor filled with ones."""
         return cls(np.ones(shape, dtype=dtype))
 
     @classmethod
     def randn(
         cls, *shape: int, dtype: Optional[np.dtype] = None, seed: Optional[int] = None, requires_grad=False
     ) -> 'Tensor':
+        """Create a tensor from standard normal samples."""
         rng = np.random.default_rng(seed)
         arr = rng.standard_normal(size=shape)
         if dtype is not None:

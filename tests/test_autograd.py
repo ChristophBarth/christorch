@@ -4,7 +4,7 @@
 import numpy as np
 
 from christorch.tensor import Tensor, no_grad
-from christorch.tensor.ops import Add, Exp, Truediv
+from christorch.tensor.ops import Add, Exp, Softmax, Truediv
 
 
 def _op_cls(op):
@@ -362,4 +362,22 @@ def test_relu_at_zero_convention():
     y.backward(np.array([1.0, 1.0, 1.0]))
 
     expected = np.array([0.0, 0.0, 1.0])
+    np.testing.assert_allclose(x.grad, expected)
+
+
+def test_softmax_backward_shape_and_finiteness():
+    x = Tensor([[1.0, 2.0, 3.0]], requires_grad=True)
+    y = Softmax.apply(x, axis=1)
+    y.backward(np.array([[0.1, -0.2, 0.3]]))
+
+    assert x.grad.shape == x.shape
+    assert np.isfinite(x.grad).all()
+
+
+def test_max_backward_propagates_full_shape_gradient():
+    x = Tensor([[1.0, 3.0, 2.0], [4.0, 1.0, 0.0]], requires_grad=True)
+    y = x.max(axis=1, keepdims=True)  # shape (2, 1)
+    y.backward(np.array([[2.0], [3.0]]))
+
+    expected = np.array([[0.0, 2.0, 0.0], [3.0, 0.0, 0.0]])
     np.testing.assert_allclose(x.grad, expected)

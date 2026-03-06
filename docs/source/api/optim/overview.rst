@@ -1,4 +1,0 @@
-Optim Overview
-==============
-
-Optimizers.

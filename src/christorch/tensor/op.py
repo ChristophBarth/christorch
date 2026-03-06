@@ -12,16 +12,28 @@ if TYPE_CHECKING:
 
 @dataclass
 class AutogradContext:
+    """Context object storing parents and cached values for backward passes."""
+
     parents: Tuple['Tensor', ...]
     saved: Tuple[Any, ...] = ()
 
     def save_for_backward(self, *items: Any):
+        """Store values needed by ``backward``."""
         self.saved = items
 
 
 class OP:
+    """Base class for differentiable tensor operations."""
+
     @classmethod
     def apply(cls, *args, **kwargs) -> 'Tensor':
+        """
+        Execute an operation and create autograd metadata when required.
+
+        Non-tensor inputs are wrapped as ``Tensor``. If any input requires gradients and
+        gradient recording is enabled, ``forward`` is used and context is attached to the
+        output tensor. Otherwise, ``kernel`` is executed directly.
+        """
         # local import necessary to avoid circular import
         from .tensor import Tensor
 
@@ -47,10 +59,12 @@ class OP:
 
     @staticmethod
     def kernel(*xs: np.ndarray, **kwargs) -> np.ndarray:
+        """Pure forward implementation without autograd context."""
         raise NotImplementedError
 
     @staticmethod
     def forward(autograd_ctx: AutogradContext, *xs: np.ndarray, **kwargs) -> np.ndarray:
+        """Tracked forward implementation that may cache values in ``autograd_ctx``."""
         raise NotImplementedError
 
     @staticmethod

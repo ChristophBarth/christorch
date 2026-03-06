@@ -1,4 +1,0 @@
-Autograd
-========
-
-Autograd explanation.

@@ -9,6 +9,8 @@ from christorch.tensor import Tensor
 
 
 class Module:
+    """Base class for neural-network modules with recursive parameter registration."""
+
     _modules: dict[str, 'Module']
     _parameters: dict[str, Parameter]
 

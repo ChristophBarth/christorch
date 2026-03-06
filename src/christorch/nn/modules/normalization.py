@@ -4,6 +4,8 @@ from ..parameter import Parameter
 
 
 class LayerNorm(Module):
+    """Layer normalization over the last ``len(normalized_shape)`` dimensions."""
+
     def __init__(self, normalized_shape, eps: float = 1e-5, elementwise_affine: bool = True):
         super().__init__()
         if isinstance(normalized_shape, int):
@@ -20,6 +22,7 @@ class LayerNorm(Module):
             self.beta = None
 
     def forward(self, x: Tensor) -> Tensor:
+        """Normalize input and apply optional affine parameters."""
         # normalize over the last len(normalized_shape) axes
         k = len(self.normalized_shape)
         axes = tuple(range(x.ndim - k, x.ndim))

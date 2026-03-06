@@ -1,4 +1,0 @@
-christorch package
-==================
-
-Main submodules.

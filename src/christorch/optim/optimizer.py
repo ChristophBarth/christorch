@@ -5,6 +5,8 @@ from ..nn import Parameter
 
 
 class Optimizer:
+    """Base optimizer with PyTorch-style parameter groups and state dictionaries."""
+
     def __init__(self, parameters: Union[Iterable[Parameter], List[Dict[str, Any]]], defaults: dict[str, Any]):
         self.defaults = defaults
         self.state: Dict[Any, Dict[str, Any]] = {}  # param -> state dict
@@ -19,6 +21,11 @@ class Optimizer:
             self.add_param_group(param_group)
 
     def add_param_group(self, group: Dict[str, Any]):
+        """
+        Register a new parameter group and initialize state entries.
+
+        The group must contain ``'params'`` and may override default hyperparameters.
+        """
         if 'params' not in group:
             raise ValueError('Parameter Group dict has to hold key "params"')
 
@@ -55,12 +62,14 @@ class Optimizer:
         return None
 
     def zero_grad(self, set_to_none=True):
+        """Reset gradients for all parameters in all groups."""
         for group in self.param_groups:
             for param in group['params']:
                 param.zero_grad(set_to_none=set_to_none)
 
     @abstractmethod
     def step(self):
+        """Perform one optimization step."""
         raise NotImplementedError
 
     def __repr__(self) -> str:

@@ -1,4 +1,0 @@
-Autograd Algorithm
-==================
-
-Forward + backward.
