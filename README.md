@@ -61,11 +61,22 @@ make html
 
 Generated HTML is available at `docs/build/html/index.html`.
 
+## GitLab Pages (Auto-Published Docs)
+
+Documentation is automatically published to GitLab Pages on every push to `main`.
+The CI `pages` job builds Sphinx docs and publishes `docs/build/html` as the Pages artifact.
+
+To find the live URL:
+
+- GitLab project -> `Deploy` -> `Pages`
+
 ## Run Tests
 
 ```bash
 pytest -q
 ```
+
+Coverage reports are produced in CI (`coverage.xml` and `htmlcov/`) and kept as job artifacts.
 
 
 ## Notes on API Design
