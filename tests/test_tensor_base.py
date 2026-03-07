@@ -1,5 +1,3 @@
-# Pytest unit tests for Tensor class (no autodiff).
-
 import numpy as np
 import pytest
 

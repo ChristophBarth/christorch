@@ -1,6 +1,4 @@
 # test_autograd.py
-# Pytest unit tests for autograd-enabled Tensor
-
 import numpy as np
 
 from christorch.tensor import Tensor, no_grad
