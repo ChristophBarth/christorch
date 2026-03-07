@@ -1,26 +1,9 @@
 # test_optimizer_sgd.py
-# You said you will add imports later, so this file intentionally omits them.
-# Assumptions:
-# - Parameter behaves like a Tensor with in-place ops add_/mul_, clone(), and a .grad attribute.
-# - Parameter.zero_grad(set_to_none=...) exists.
-# - SGD matches your implementation above.
 import numpy as np
 import pytest
 
-from nn.parameter import Parameter
-from optim.optimizers.sgd import SGD
-
-# ----------------------------
-# Optimizer base class tests
-# ----------------------------
-
-
-# test_optimizer_sgd.py
-# NOTE: You said you'll add imports later.
-# This file assumes:
-# - Parameter has attribute `.data` (np.ndarray) and `.grad` (np.ndarray or None).
-# - Parameter supports in-place ops used by SGD: add_, mul_, clone, and `zero_grad(set_to_none=...)`.
-# - np.testing can compare Tensors/Parameters directly (it will see their array interface).
+from christorch.nn import Parameter
+from christorch.optim import SGD
 
 # ----------------------------
 # Optimizer base class tests
@@ -297,9 +280,6 @@ def test_sgd_step_respects_param_groups_different_lrs():
 
 
 def test_sgd_step_runs_under_no_grad_and_does_not_build_graph():
-    # This assumes your Tensor/Parameter exposes `_autograd_ctx` like your earlier snippets.
-    # If this attribute does not exist in your framework, this test *should* fail loudly
-    # (per your request: no masking via hasattr checks).
     p = Parameter(np.array([1.0], dtype=np.float32))
     p.grad = np.array([2.0], dtype=np.float32)
 

@@ -1,7 +1,7 @@
 import numpy as np
 
-from nn.modules.losses import CrossEntropyLoss
-from tensor import Tensor
+from christorch.nn.modules import CrossEntropyLoss
+from christorch.tensor import Tensor
 
 
 def lololol():

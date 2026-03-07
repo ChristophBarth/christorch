@@ -1,9 +1,7 @@
-# Pytest unit tests for Tensor class (no autodiff).
-
 import numpy as np
 import pytest
 
-from tensor import Tensor
+from christorch.tensor import Tensor
 
 
 def test_init_from_list_and_properties():

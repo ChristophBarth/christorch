@@ -39,11 +39,12 @@ test:unit:
 
 pages:
   stage: pages
-  dependencies:
-    - test:unit
   script:
-    - mkdir public
-    - cp -r htmlcov/* public/
+    - pip install sphinx sphinx-rtd-theme
+    - make -C docs html
+    - mv docs/build/html public
   artifacts:
     paths:
       - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
