@@ -59,16 +59,12 @@ cd docs
 make html
 ```
 
-Generated HTML is available at `docs/build/html/index.html`.
+Generated HTML is available at https://christorch25-26-barth-f8566b.pages.gwdg.de.
 
 ## GitLab Pages (Auto-Published Docs)
 
-Documentation is automatically published to GitLab Pages on every push to `main`.
+Documentation is automatically published to GitLab Pages on every change to the `main` branch.
 The CI `pages` job builds Sphinx docs and publishes `docs/build/html` as the Pages artifact.
-
-To find the live URL:
-
-- GitLab project -> `Deploy` -> `Pages`
 
 ## Run Tests
 
