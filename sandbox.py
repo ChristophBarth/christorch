@@ -1,42 +1,19 @@
 import numpy as np
 
-from christorch.nn.modules import CrossEntropyLoss
-from christorch.tensor import Tensor
+from christorch import DataLoader, Tensor, TensorDataset, random_split
+from christorch.data import ConcatDataset
 
+x = Tensor(np.random.randn(100, 4))
+y = Tensor((x.data[:, 0] > 0).astype(np.int64))
 
-def lololol():
-    logits = Tensor([[2.0, 1.0, 0.1]], requires_grad=True)
-    target = np.array([0])
+dataset = TensorDataset(x, y)
+train_ds, val_ds = random_split(dataset, [0.8, 0.2], seed=42)
 
-    loss = CrossEntropyLoss()(logits, target)
+train_loader = DataLoader(train_ds, batch_size=16, shuffle=True)
+val_loader = DataLoader(val_ds, batch_size=16)
 
-    z = logits.data - logits.data.max(axis=1, keepdims=True)
-    log_probs = z - np.log(np.exp(z).sum(axis=1, keepdims=True))
-    expected = -log_probs[0, 0]
+xb, yb = next(iter(train_loader))
+print(xb.shape, yb.shape)
 
-    np.testing.assert_allclose(loss.data, expected)
-
-    loss.backward()
-    assert logits.grad.shape == logits.data.shape
-    assert np.isfinite(logits.grad).all()
-
-
-def make_errror():
-    x = Tensor([[1.0, 0.36787944117144233, 0.14956861922263506]], requires_grad=True)  # shape (1,3)
-    y = x.sum(axis=1, keepdims=True)
-    z = y.sum()
-    z.backward()
-
-
-if __name__ == '__main__':
-    x = Tensor(np.array([[1.0, 2.0], [3.0, 4.0]]))
-    y = Tensor(np.array([[10.0, 20.0], [30.0, 40.0]]))
-
-    x0 = x.data.copy()
-    ptr0 = x.data.__array_interface__['data'][0]
-
-    out = x.add_(y)
-
-    assert out is x
-    assert x.data.__array_interface__['data'][0] == ptr0
-    np.testing.assert_allclose(x.data, x0 + y.data)
+merged = ConcatDataset([train_ds, val_ds])
+print(len(DataLoader(merged, batch_size=32)))
