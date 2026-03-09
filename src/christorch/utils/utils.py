@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Union
 import numpy as np
 
 if TYPE_CHECKING:
-    from tensor import Tensor
+    from ..tensor import Tensor
 
 ArrayLike = Union['Tensor', np.ndarray, float, int, bool, list, tuple]
 
@@ -45,8 +45,19 @@ def _unbroadcast(x: np.ndarray, target_shape: tuple[int, ...]) -> np.ndarray:
 
 
 def _normalize_axis(axis, ndim):
+    """Normalize axis input to a tuple of non-negative unique indices."""
     if axis is None:
         return None
     if isinstance(axis, int):
         axis = (axis,)
-    return tuple(ax % ndim for ax in axis)
+
+    out = []
+    for ax in axis:
+        if not (-ndim <= ax < ndim):
+            raise IndexError(f'axis {ax} is out of bounds for array of dimension {ndim}')
+        out.append(ax % ndim)
+
+    out = tuple(out)
+    if len(set(out)) != len(out):
+        raise ValueError(f'duplicate axes in {out}')
+    return out

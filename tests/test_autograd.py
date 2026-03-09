@@ -1,11 +1,8 @@
 # test_autograd.py
-# Pytest unit tests for autograd-enabled Tensor
-
 import numpy as np
 
-from tensor import Tensor
-from tensor.context_recording_grad import no_grad
-from tensor.ops import Add, Exp, Truediv
+from christorch.tensor import Tensor, no_grad
+from christorch.tensor.ops import Add, Exp, Softmax, Truediv
 
 
 def _op_cls(op):
@@ -20,9 +17,9 @@ def _assert_ctx(t: Tensor, op_cls, parents):
 
 
 def test_build_compute_graph():
-    x = Tensor(1)
-    y = Tensor(2)
-    z = Tensor(3)
+    x = Tensor(1, requires_grad=True)
+    y = Tensor(2, requires_grad=True)
+    z = Tensor(3, requires_grad=True)
 
     intermediate_1 = x + y
     intermediate_2 = intermediate_1.exp()
@@ -141,7 +138,7 @@ def test_div_broadcast_denominator_gradient():
 def test_transpose_gradient():
     rng = np.random.default_rng(4)
 
-    x = Tensor.randn(2, 3, seed=7)
+    x = Tensor.randn(2, 3, seed=7, requires_grad=True)
 
     y = x.transpose(1, 0)  # (3,2)
     grad_out = rng.normal(size=y.shape)
@@ -363,4 +360,22 @@ def test_relu_at_zero_convention():
     y.backward(np.array([1.0, 1.0, 1.0]))
 
     expected = np.array([0.0, 0.0, 1.0])
+    np.testing.assert_allclose(x.grad, expected)
+
+
+def test_softmax_backward_shape_and_finiteness():
+    x = Tensor([[1.0, 2.0, 3.0]], requires_grad=True)
+    y = Softmax.apply(x, axis=1)
+    y.backward(np.array([[0.1, -0.2, 0.3]]))
+
+    assert x.grad.shape == x.shape
+    assert np.isfinite(x.grad).all()
+
+
+def test_max_backward_propagates_full_shape_gradient():
+    x = Tensor([[1.0, 3.0, 2.0], [4.0, 1.0, 0.0]], requires_grad=True)
+    y = x.max(axis=1, keepdims=True)  # shape (2, 1)
+    y.backward(np.array([[2.0], [3.0]]))
+
+    expected = np.array([[0.0, 2.0, 0.0], [3.0, 0.0, 0.0]])
     np.testing.assert_allclose(x.grad, expected)
