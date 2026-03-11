@@ -295,3 +295,9 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python,pycharm+all,macos
+/examples/data/t10k-images.idx3-ubyte
+/examples/data/t10k-labels.idx1-ubyte
+/examples/data/train-images.idx3-ubyte
+/examples/data/train-labels.idx1-ubyte
+/examples/weights/
+/profiling/
