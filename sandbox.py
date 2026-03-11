@@ -15,7 +15,7 @@ class MLP(Module):
         super().__init__()
 
         layers = [Flatten()]
-        for in_dim, out_dim in zip(shapes[:-1], shapes[1:]):
+        for in_dim, out_dim in zip(shapes[:-1], shapes[1:], strict=False):
             layers.append(Linear(in_dim, out_dim))
             layers.append(ReLU())
 
