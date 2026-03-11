@@ -3,6 +3,7 @@ from .container import Sequential
 from .linear import Linear
 from .losses import CrossEntropyLoss, MAELoss, MSELoss
 from .normalization import LayerNorm
+from .reshaping import Flatten, Reshape
 
 __all__ = [
     'ReLU',
@@ -16,4 +17,6 @@ __all__ = [
     'MAELoss',
     'CrossEntropyLoss',
     'LayerNorm',
+    'Reshape',
+    'Flatten',
 ]
