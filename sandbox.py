@@ -1,42 +1,92 @@
-import numpy as np
+import pickle
+from time import perf_counter
+from typing import Tuple
 
-from christorch.nn.modules import CrossEntropyLoss
-from christorch.tensor import Tensor
+import idx2numpy
 
-
-def lololol():
-    logits = Tensor([[2.0, 1.0, 0.1]], requires_grad=True)
-    target = np.array([0])
-
-    loss = CrossEntropyLoss()(logits, target)
-
-    z = logits.data - logits.data.max(axis=1, keepdims=True)
-    log_probs = z - np.log(np.exp(z).sum(axis=1, keepdims=True))
-    expected = -log_probs[0, 0]
-
-    np.testing.assert_allclose(loss.data, expected)
-
-    loss.backward()
-    assert logits.grad.shape == logits.data.shape
-    assert np.isfinite(logits.grad).all()
+from christorch import Tensor
+from christorch.data import DataLoader, TensorDataset
+from christorch.nn import CrossEntropyLoss, Flatten, Linear, Module, ReLU, Sequential
+from christorch.optim import SGD
 
 
-def make_errror():
-    x = Tensor([[1.0, 0.36787944117144233, 0.14956861922263506]], requires_grad=True)  # shape (1,3)
-    y = x.sum(axis=1, keepdims=True)
-    z = y.sum()
-    z.backward()
+class MLP(Module):
+    def __init__(self, shapes: Tuple[int, ...], output_activation=None):
+        super().__init__()
+
+        layers = [Flatten()]
+        for in_dim, out_dim in zip(shapes[:-1], shapes[1:], strict=False):
+            layers.append(Linear(in_dim, out_dim))
+            layers.append(ReLU())
+
+        layers = layers[:-1]  # remove final activation
+        if output_activation:
+            layers.append(output_activation)
+
+        self.net = Sequential(*layers)
+
+    def forward(self, x):
+        return self.net(x)
 
 
 if __name__ == '__main__':
-    x = Tensor(np.array([[1.0, 2.0], [3.0, 4.0]]))
-    y = Tensor(np.array([[10.0, 20.0], [30.0, 40.0]]))
+    base_path = 'examples/data/'
 
-    x0 = x.data.copy()
-    ptr0 = x.data.__array_interface__['data'][0]
+    tr_images = Tensor(idx2numpy.convert_from_file(base_path + 'train-images.idx3-ubyte').copy()) / 255.0
+    tr_labels = Tensor(idx2numpy.convert_from_file(base_path + 'train-labels.idx1-ubyte').copy())
+    val_images = Tensor(idx2numpy.convert_from_file(base_path + 't10k-images.idx3-ubyte').copy()) / 255.0
+    val_labels = Tensor(idx2numpy.convert_from_file(base_path + 't10k-labels.idx1-ubyte').copy())
 
-    out = x.add_(y)
+    tr_ds = TensorDataset(tr_images, tr_labels)
+    val_ds = TensorDataset(val_images, val_labels)
 
-    assert out is x
-    assert x.data.__array_interface__['data'][0] == ptr0
-    np.testing.assert_allclose(x.data, x0 + y.data)
+    tr_loader = DataLoader(tr_ds, batch_size=128, shuffle=True)
+    val_loader = DataLoader(val_ds, batch_size=256, shuffle=False)
+
+    epochs = 100
+    criterion = CrossEntropyLoss()
+    model = MLP((784, 256, 128, 10))
+
+    optimizer = SGD(
+        model.parameters(),
+        lr=0.05,
+        momentum=0.9,
+        dampening=0.0,
+        weight_decay=1e-4,
+        nesterov=True,
+    )
+
+    losses = []
+    epoch_times = []
+    batch_times = []
+
+    model.train()
+    for epoch in range(epochs):
+        epoch_loss = 0.0
+        epoch_times.append(0)
+        for x, y_labels in tr_loader:
+            bt_start = perf_counter()
+            optimizer.zero_grad()
+            y_preds = model(x)
+            loss = criterion(y_preds, y_labels)
+            loss.backward()
+            optimizer.step()
+            epoch_loss += float(loss.data)
+            td = perf_counter() - bt_start
+            batch_times.append(td)
+            epoch_times[-1] += td
+
+        epoch_loss /= len(tr_loader)
+        losses.append(epoch_loss)
+        if epoch % 5 == 0:
+            print(f'epoch {epoch} loss: \t {epoch_loss}')
+
+    state = model.state_dict()
+
+    with open('examples/weights/full_prf_weights.pkl', 'wb') as f:
+        pickle.dump(state, f)
+
+    metrics = {'losses': losses, 'batch_times': batch_times, 'epoch_times': epoch_times}
+
+    with open('profiling/prf_manual_metrics.pkl', 'wb') as f:
+        pickle.dump(metrics, f)

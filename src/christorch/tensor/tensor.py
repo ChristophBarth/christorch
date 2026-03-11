@@ -186,6 +186,7 @@ class Tensor:
         return self.data.astype(dtype, copy=False) if dtype is not None else self.data
 
     # ---- reshaping / views ----
+    # TODO: make passing tuple everywhere consistent!!!
     def reshape(self, *shape: int) -> 'Tensor':
         """Return a reshaped tensor view/copy following Numpy reshape rules."""
         return Reshape.apply(self, shape=shape)
@@ -194,28 +195,50 @@ class Tensor:
         """Return tensor with permuted axes."""
         return Transpose.apply(self, axes=axes)
 
-    def unsqueeze(x, dim):
+    def unsqueeze(self, dim):
         """Insert a size-1 dimension at ``dim``."""
-        shape = list(x.shape)
+        shape = list(self.shape)
 
         if dim < 0:
             dim += len(shape) + 1
 
         shape.insert(dim, 1)
-        return x.reshape(*shape)
+        return self.reshape(*shape)
 
-    def squeeze(x, dim=None):
+    def squeeze(self, dim=None):
         """Remove dimensions of size 1, optionally only at ``dim``."""
-        shape = list(x.shape)
+        shape = list(self.shape)
 
         if dim is None:
             shape = [d for d in shape if d != 1]
         else:
             if shape[dim] != 1:
-                return x
+                return self
             del shape[dim]
 
-        return x.reshape(*shape)
+        return self.reshape(*shape)
+
+    def flatten(self, start_dim=1, end_dim=-1):
+        shape = self.shape
+        ndim = len(shape)
+
+        if end_dim < 0:
+            end_dim += ndim
+        if start_dim < 0:
+            start_dim += ndim
+
+        if not (0 <= start_dim < ndim and 0 <= end_dim < ndim):
+            raise IndexError('Dimension out of range')
+        if start_dim > end_dim:
+            raise ValueError('start_dim must be <= end_dim')
+
+        flattened_dim = 1
+        for i in range(start_dim, end_dim + 1):
+            flattened_dim *= shape[i]
+
+        new_shape = tuple(shape[:start_dim]) + (flattened_dim,) + tuple(shape[end_dim + 1 :])
+
+        return self.reshape(*new_shape)
 
     @property
     def T(self) -> 'Tensor':

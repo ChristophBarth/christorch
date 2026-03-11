@@ -1,12 +1,14 @@
 from .module import Module
 from .modules import (
     CrossEntropyLoss,
+    Flatten,
     LayerNorm,
     LeakyReLU,
     Linear,
     MAELoss,
     MSELoss,
     ReLU,
+    Reshape,
     Sequential,
     Sigmoid,
     Softmax,
@@ -27,5 +29,7 @@ __all__ = [
     'CrossEntropyLoss',
     'MSELoss',
     'MAELoss',
+    'Flatten',
     'LayerNorm',
+    'Reshape',
 ]

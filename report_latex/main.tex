@@ -16,13 +16,10 @@
 \maketitle
 \tableofcontents
 
-\input{sections/introduction}
-\input{sections/scientific_background}
-\input{sections/software_architecture}
-\input{sections/validation}
-\input{sections/comparison}
-\input{sections/summary}
-\input{sections/ai_usage}
-\input{sections/references}
+
+
+\section{Performance}
+Full Mnist MLP ($28^2 \rightarrow 256 \rightarrow 128 \rightarrow 10$), 100 epochs, lr=0.05, momentum=0.9, wd=1e-4, nesterov=True: christorch 16:32min, pytorch: 2:19min
+
 
 \end{document}
