@@ -15,7 +15,19 @@ def _is_sequence_like(value: Any) -> bool:
 
 
 def default_collate(batch: list[Any]) -> Any:
-    """Default batching function with Tensor-first semantics."""
+    """
+    Collate a list of samples into one mini-batch.
+
+    Supported inputs:
+
+    - ``Tensor`` objects (stacked along dim 0)
+    - ``numpy.ndarray`` (stacked and wrapped as ``Tensor``)
+    - numeric scalars (converted to ``Tensor``)
+    - mappings/dicts (collated per key)
+    - sequences (collated position-wise)
+
+    Unknown types are returned as a plain list.
+    """
     if len(batch) == 0:
         raise ValueError('batch must not be empty')
 
@@ -43,7 +55,25 @@ def default_collate(batch: list[Any]) -> Any:
 
 
 class DataLoader:
-    """Simple DataLoader for map-style datasets."""
+    """
+    Mini-batch loader for map-style datasets.
+
+    Parameters
+    ----------
+    dataset:
+        Source dataset implementing ``__len__`` and ``__getitem__``.
+    batch_size:
+        Number of samples per yielded batch.
+    shuffle:
+        If ``True``, uses ``RandomSampler`` when ``sampler`` is not provided.
+    drop_last:
+        If ``True``, drops the final incomplete batch.
+    collate_fn:
+        Function that combines a list of samples into a batch object.
+    sampler:
+        Optional sampler controlling index order. Cannot be used together with
+        ``shuffle=True``.
+    """
 
     def __init__(
         self,
@@ -68,6 +98,7 @@ class DataLoader:
         )
 
     def __iter__(self) -> Iterator[Any]:
+        """Yield batches produced from dataset samples in sampler order."""
         batch = []
         for index in self.sampler:
             batch.append(self.dataset[index])
@@ -79,6 +110,7 @@ class DataLoader:
             yield self.collate_fn(batch)
 
     def __len__(self) -> int:
+        """Return number of batches produced by this loader."""
         n = len(self.sampler)
         if self.drop_last:
             return n // self.batch_size

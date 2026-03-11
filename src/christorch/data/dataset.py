@@ -9,17 +9,35 @@ from ..tensor import Tensor
 
 
 class Dataset:
-    """Map-style dataset interface, compatible with DataLoader."""
+    """
+    Base class for map-style datasets.
+
+    Subclasses should implement ``__len__`` and ``__getitem__`` so samples can
+    be retrieved by integer index and batched by :class:`christorch.data.DataLoader`.
+    """
 
     def __getitem__(self, index: int) -> Any:
+        """Return one sample at ``index``."""
         raise NotImplementedError
 
     def __len__(self) -> int:
+        """Return the number of samples in the dataset."""
         raise NotImplementedError
 
 
 class TensorDataset(Dataset):
-    """Dataset wrapping tensors that share the same first dimension."""
+    """
+    Dataset wrapping one or more tensors with a shared leading dimension.
+
+    Parameters
+    ----------
+    *tensors:
+        Tensors where ``tensor.shape[0]`` is identical for all inputs.
+
+    Notes
+    -----
+    This mirrors the core behavior of ``torch.utils.data.TensorDataset``.
+    """
 
     def __init__(self, *tensors: Tensor):
         if len(tensors) == 0:
@@ -32,28 +50,49 @@ class TensorDataset(Dataset):
         self.tensors = tensors
 
     def __getitem__(self, index: int) -> tuple[Tensor, ...]:
+        """Return a tuple containing each tensor sliced at ``index``."""
         return tuple(tensor[index] for tensor in self.tensors)
 
     def __len__(self) -> int:
+        """Return the number of rows/samples."""
         return self.tensors[0].shape[0]
 
 
 class Subset(Dataset):
-    """Subset view over a dataset at selected indices."""
+    """
+    Lightweight view over another dataset at selected indices.
+
+    Parameters
+    ----------
+    dataset:
+        Source dataset to index into.
+    indices:
+        Sequence of integer indices from ``dataset``.
+    """
 
     def __init__(self, dataset: Dataset, indices: Sequence[int]):
         self.dataset = dataset
         self.indices = list(indices)
 
     def __getitem__(self, index: int) -> Any:
+        """Map subset index to source dataset index and return the sample."""
         return self.dataset[self.indices[index]]
 
     def __len__(self) -> int:
+        """Return the subset size."""
         return len(self.indices)
 
 
 class ConcatDataset(Dataset):
-    """Concatenate multiple datasets into a single indexable dataset."""
+    """
+    Concatenate multiple datasets into one indexable dataset.
+
+    Parameters
+    ----------
+    datasets:
+        Iterable of datasets. Global indices are mapped to local dataset indices
+        using cumulative sizes.
+    """
 
     def __init__(self, datasets: Iterable[Dataset]):
         self.datasets = list(datasets)
@@ -67,9 +106,11 @@ class ConcatDataset(Dataset):
             self.cumulative_sizes.append(running)
 
     def __len__(self) -> int:
+        """Return total size across all child datasets."""
         return self.cumulative_sizes[-1]
 
     def __getitem__(self, index: int) -> Any:
+        """Return the sample at global ``index`` across concatenated datasets."""
         if index < 0:
             index += len(self)
         if index < 0 or index >= len(self):
@@ -86,11 +127,27 @@ def random_split(
     seed: int | None = None,
 ) -> list[Subset]:
     """
-    Randomly split dataset into non-overlapping subsets.
+    Randomly split a dataset into non-overlapping :class:`Subset` instances.
 
-    `lengths` can be either:
-    - Integer lengths that sum to ``len(dataset)``
-    - Float fractions that sum to 1.0
+    Parameters
+    ----------
+    dataset:
+        Input dataset to partition.
+    lengths:
+        Either integer lengths that sum to ``len(dataset)`` or float fractions
+        that sum to ``1.0``.
+    seed:
+        Optional RNG seed for deterministic splits.
+
+    Returns
+    -------
+    list[Subset]
+        Subsets in the same order as ``lengths``.
+
+    Notes
+    -----
+    For fractional splits, lengths are computed by floor allocation and any
+    remainder is distributed to earlier splits.
     """
     n = len(dataset)
     if len(lengths) == 0:
