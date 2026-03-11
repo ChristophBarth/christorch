@@ -7,6 +7,6 @@ This section is generated from the source code and organized by package.
    :maxdepth: 2
 
    tensor/index
+   data/index
    nn/index
    optim/index
-   utils/index
