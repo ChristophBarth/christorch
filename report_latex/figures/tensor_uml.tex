@@ -1,0 +1,84 @@
+\begin{tikzpicture}[
+  class/.style={
+    rectangle split,
+    rectangle split parts=3,
+    draw,
+    rounded corners,
+    align=left,
+    text width=6.2cm,
+    font=\small,
+    inner sep=4pt
+  },
+  title/.style={font=\bfseries},
+  rel/.style={-{Latex[length=3mm]}, thick},
+  note/.style={
+    draw,
+    rounded corners,
+    align=left,
+    font=\small,
+    text width=6.5cm,
+    fill=gray!8
+  }
+]
+
+\node[class] (tensor) {
+  {\title Tensor}
+  \nodepart{second}
+  + data: np.ndarray\\
+  + requires\_grad: bool\\
+  + grad: np.ndarray\\
+  - \_autograd\_ctx: (Type[OP], AutogradContext)\\
+  - \_retain\_grad: bool
+  \nodepart{third}
+  + \_\_init\_\_(data, dtype=None, copy=False, requires\_grad=False)\\
+  + backward(grad\_in=None)\\
+  + zero\_grad(set\_to\_none=True)\\
+  + retain\_grad()\\
+  + detach(), detach\_()\\
+  + shape, ndim, dtype, size\\
+  + numpy()\\
+  + reshape(*shape), transpose(*axes)\\
+  + sum(axis=None, keepdims=False)\\
+  + mean(axis=None, keepdims=False)\\
+  + max(axis=None, keepdims=False)\\
+  + exp(), log(), relu()\\
+  + \_\_add\_\_(), \_\_sub\_\_(), \_\_mul\_\_()\\
+  + \_\_truediv\_\_(), \_\_matmul\_\_(), \_\_pow\_\_()\\
+  + zeros(*shape), ones(*shape), randn(*shape)
+};
+
+\node[class, right=3.2cm of tensor] (ctx) {
+  {\title AutogradContext}
+  \nodepart{second}
+  + parents: Tuple[Tensor, ...]\\
+  + saved: Tuple[Any, ...]
+  \nodepart{third}
+  + save\_for\_backward(*items)
+};
+
+\node[class, below=3.0cm of $(tensor)!0.5!(ctx)$] (op) {
+  {\title OP}
+  \nodepart{second}
+  \emph{abstract base class}
+  \nodepart{third}
+  + apply(*args, **kwargs): Tensor\\
+  + kernel(*xs, **kwargs): np.ndarray\\
+  + forward(ctx, *xs, **kwargs): np.ndarray\\
+  + backward(ctx, grad\_in)
+};
+
+\draw[rel] (tensor.east) -- node[above, font=\small] {\_autograd\_ctx} (ctx.west);
+\draw[rel] (ctx.west) to[bend left=18] node[above, font=\small] {parents} (tensor.east);
+\draw[rel] (tensor.south) -- node[left, font=\small] {stores op class} (op.west);
+\draw[rel] (op.north west) -- node[left, font=\small] {apply() creates} (tensor.south east);
+\draw[rel] (op.north east) -- node[right, font=\small] {uses in forward/backward} (ctx.south);
+
+\node[note, below=1.2cm of op] (note1) {
+Core idea:\\
+1. `OP.apply(...)` wraps inputs as `Tensor`.\\
+2. If any input requires gradients and recording is enabled, `forward(ctx, ...)` runs.\\
+3. The output `Tensor` stores `(\text{OP subclass}, ctx)` in `\_autograd\_ctx`.\\
+4. `Tensor.backward(...)` follows `ctx.parents` and calls `OP.backward(ctx, grad\_in)`.
+};
+
+\end{tikzpicture}
