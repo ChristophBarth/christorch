@@ -1,25 +1,305 @@
 \documentclass[11pt,a4paper]{article}
+
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage{geometry}
+\usepackage[a4paper,margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
 \usepackage{hyperref}
 \usepackage{enumitem}
-\geometry{margin=1in}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.multipart}
 
-\title{Christorch: A Small PyTorch-Style Educational Framework}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!50!black,
+    citecolor=blue!50!black,
+    urlcolor=blue!50!black,
+    pdftitle={christorch Project Report},
+    pdfauthor={Christoph Barth}
+}
+
+\title{christorch: A Small PyTorch-Style Framework Built with NumPy}
 \author{Christoph Barth}
-\date{\today}
+\date{March 11, 2026}
 
 \begin{document}
 \maketitle
+
+\begin{abstract}
+Machine learning models are commonly implemented using large frameworks such as PyTorch or TensorFlow. To better understand the mechanisms underlying these systems, a lightweight framework called christorch was implemented. The library provides a tensor abstraction, reverse-mode automatic differentiation, neural network modules, and an implementation of stochastic gradient descent. Together, these components form a minimal environment for experimenting with and understanding the core functionality of modern machine learning frameworks.
+\end{abstract}
+
+
 \tableofcontents
+\newpage
+
+\section{Introduction}
+
+This report describes the implementation of \emph{christorch}, a small machine learning framework written in Python and based on NumPy. The project focuses on implementing several core components that appear in modern deep learning libraries, including tensor operations, automatic differentiation, and neural network abstractions.
+
+The API closely mirrors that of PyTorch, making the framework intuitive to use and allowing models and workflows to be easily compared with established implementations.
+In addition to the core implementation, the repository includes tests, documentation, demonstration notebooks, and a continuous integration pipeline.
+
+\section{Scientific and Mathematical Background}
+Training a neural network typically follows a simple pattern: a model is evaluated on a batch of input data, a loss function measures the error of the predictions, and gradients of this loss with respect to the model parameters are computed to update them.
+
+\subsection{Neural-network abstractions}
+Mathematically, a feed-forward neural network can be viewed as a composition of parameterized affine operators and nonlinear functions. Given an input $x$, the network applies a sequence of transformations
+\[
+h_0 = x, \qquad
+h_{k+1} = \sigma_k\!\left(A_k(h_k) + b_k\right), \quad k = 0, \dots, L-1 ,
+\]
+where $A_k$ denotes a linear operator, $b_k$ a bias term, and $\sigma_k$ a nonlinear activation function. The network therefore represents a function
+\[
+f_\theta(x) = h_L ,
+\]
+parameterized by $\theta = \{A_k, b_k\}_{k=0}^{L-1}$. Different neural network architectures correspond to different choices of the linear operators $A_k$, such as dense matrices, convolution operators, or other structured transformations. The \texttt{nn} package provides a collection of these operators allowing for the creation of a wide variety of models.
+
+\subsection{Gradient-based optimization}
+If this model is trained on data $(x_i,y_i)$, then the goal is usually to minimize a loss function of the form
+\[
+\min_{\theta}\frac{1}{N}\sum_{i=1}^{N}\ell(f_{\theta}(x_i),y_i).
+\]
+The simplest standard method for this is stochastic gradient descent,
+\[
+\theta_{k+1} = \theta_k - \eta \nabla_{\theta}L(\theta_k),
+\]
+where $\eta$ is the learning rate. The \texttt{optim} package provides a slightly more sophisticated implementation of this method with support for weight-decay, dampening and (nesterov-)momentum \cite[Section~4]{ruder2016overview}.
+
+\subsection{Automatic differentiation}
+
+As described above, a feed-forward neural-network is usually a concatenation of differentiable functions. Thus, the main concept powering the gradient computation is the chain rule. Most deep learning frameworks implement this using automatic differentiation, typically in reverse mode \cite{baydin2018automatic,griewank2008evaluating}.
+The network can be written as a composition
+\[
+f_\theta = \phi_{L-1} \circ \dots \circ \phi_0 ,
+\]
+where each layer is given by
+\[
+\phi_k(h) = \sigma_k(A_k(h) + b_k).
+\]
+
+Let the intermediate activations be
+\[
+h_0 = x, \qquad h_{k+1} = \phi_k(h_k), \quad k = 0,\dots,L-1,
+\]
+so that the network output is \(f_\theta(x) = h_L\).
+During the forward computation, these elementary operations can be viewed
+as nodes in a computational graph.
+
+This representation makes it possible to compute gradients by traversing
+the computational graph in reverse order and repeatedly applying the chain
+rule:
+\[
+\frac{\partial f_\theta(x)}{\partial x}
+=
+\frac{\partial \phi_{L-1}(h_{L-1})}{\partial h_{L-1}}
+\cdot
+\frac{\partial \phi_{L-2}(h_{L-2})}{\partial h_{L-2}}
+\cdots
+\frac{\partial \phi_0(x)}{\partial x}.
+\]
+
+For \emph{christorch}, this means that every elementary differentiable
+operation \(\phi\) must provide a backward rule specifying how to compute
+\[
+\frac{\partial \phi(h)}{\partial h}.
+\]
+
+
+\subsection{Tensor operations}
+
+All the operations above are done on vectors, matrices, and higher-dimensional arrays. Modern machine-learning frameworks provide the tensor abstraction to handle all these in a single class. NumPy already provides these things efficiently on the CPU, so it is a natural backend for this kind of educational project \cite{harris2020array}.
+
+\section{Project Structure and Implementation}
+Similar to \emph{pytorch} \cite{paszke2019pytorch}, \emph{christorch} consists of four main packages:
+\begin{itemize}
+	\item \texttt{tensor} contains all logic for Tensors, Operations and Autograd
+	\item \texttt{nn} contains the \texttt{Module} class and provides a collection of frequently used Layers such as \texttt{Linear}, \texttt{ReLU} or \texttt{Sequential}. Small stateless operations like \texttt{softmax} or loss functions can be found in \texttt{nn.functional}.
+	\item \texttt{optim} contains the \texttt{Optimizer} base class and the \texttt{SGD} optimizer.
+	\item \texttt{data} contains \texttt{Dataset} and \texttt{DataLoader} classes for convenient data handling when training.
+\end{itemize}
+
+
+\subsection{Tensor and Autograd implementation}
+The \texttt{Tensor} class is the numerical core of the \emph{christorch} library. Each tensor stores its numerical values in the NumPy-backed field \texttt{data}, while additional metadata such as \texttt{requires\_grad}, \texttt{grad}, and \texttt{\_autograd\_ctx} determines whether and how the tensor participates in automatic differentiation.\\
+
+The \texttt{Tensor} class exposes user-facing operations through Python dunder methods and convenience methods such as \texttt{\_\_add\_\_}, \texttt{\_\_matmul\_\_}, \texttt{exp}, or \texttt{sum}. These methods are not hardcoded into the Tensor class, but delegate to the corresponding \texttt{OP} classes via \texttt{OP.apply(...)}. If gradient recording is enabled and one of the inputs requires gradients, \texttt{apply} creates an \texttt{AutogradContext}, executes the tracked \texttt{forward} pass, and stores the pair \texttt{(OP, AutogradContext)} in the output tensor. During \texttt{backward}, this information is used to recursively traverse the computation graph and propagate gradients to parent tensors.\\
+
+Each \texttt{OP} subclass needs to define three central methods:
+
+\begin{itemize}
+	\item \texttt{forward} receives the np-arrays from the \texttt{data} field of the input tensors and is responsible for executing the operation and saving all relevant information or intermediate results for the backward pass into the \texttt{AutogradContext} object of the input tensors. For example this may be the shape of the source tensor in operations, that change or reduce the shape. The concrete numerical computation however is delegated to:
+	\item \texttt{kernel} contains the concrete numerical computation and does not contain any autograd logic. The reason for the moving this out of the \texttt{forward} method is that the separation of the numerical computation from all autograd logic allows the \texttt{kernel} methods to be reused by the in-place operations.
+	\item \texttt{backward} receives the \texttt{AutogradContext} object of the source tensor and the direction \texttt{grad\_in} to compute the gradient. In other words, it implements the local backward rule of the operation. It returns the gradient contributions for the parent tensors, which are then passed on recursively by \texttt{Tensor.backward}.
+\end{itemize}
+
+As those methods are called either from \texttt{OP.apply} or \texttt{Tensor.backward}, they are mostly for internal use and thus not exposed in the user facing API.
+
+This design choice makes it possible to easily define custom differentiable operations by implementing new subclasses of \texttt{OP}. No changes inside the \emph{christorch} code are necessary.\\
+
+
+The \texttt{Tensor.backward} method starts the backward pass at the tensor on which it is called. Usually this tensor is the loss at the end of the computation graph. If the tensor is a scalar, the method uses 1 as the default incoming direction \texttt{grad\_in}, because the derivative of a scalar with respect to itself is 1. For non-scalar tensors, this direction has to be passed explicitly. Conceptually, \texttt{grad\_in} is the gradient that arrives from the next node in the graph.\\
+
+If the tensor stores autograd information in \texttt{\_autograd\_ctx}, \texttt{Tensor.backward} calls the \texttt{backward} method of the corresponding \texttt{OP}. That method computes the local gradient contributions for all parent tensors. These contributions are then passed recursively to the parents stored in the \texttt{AutogradContext}. In this way, the gradient is propagated step by step through the computation graph from the output back to the leaves.\\
+
+Gradient accumulation is necessary because one tensor can influence the final result through several paths in the computational graph. In that case, the total gradient is the sum of all contributions coming from these different paths. For this reason, \texttt{Tensor.backward} does not overwrite an existing gradient stored in \texttt{grad}, but adds the new contribution to the value that is already stored there.\\
+
+Gradients are written only for tensors that have \texttt{requires\_grad=True}. In addition, gradients are typically stored only for leaf tensors (i.e.\ tensors that were not produced by another operation in the graph). Since they were not created by another operation, they are identified by having \texttt{\_autograd\_ctx=None} Intermediate tensors still participate in gradient propagation during backpropagation, but their gradients are usually not stored unless specified otherwise by setting \texttt{\_retain\_grad=True}.\\
+
+For a more detailed walkthrough of a Tensor Operation and backward pass, see\\ \texttt{examples/autograd\_walkthrough.ipynb}.
+
+\subsection{Module and parameter system}
+For the neural-network part, the central abstraction is the \texttt{Module} base class. A \texttt{Module} represents a trainable building block such as a layer or a complete model. Its main purpose is to group parameters and submodules in a structured way, so that larger models can be built from smaller parts.\\
+
+The \texttt{Parameter} class itself is a small specialization of \texttt{Tensor}. It behaves like a tensor in computations, but defaults to \texttt{requires\_grad=True}. The distinction between ordinary tensors and parameters makes the model structure clearer and avoids ambiguity about which values should be updated during training.\\
+
+
+Concrete layers are implemented as subclasses of \texttt{Module}. They each define a custom constructor and a \texttt{forward()} method. Submodules and learnable \texttt{Parameter}s that are set as attributes automatically get registered in the \texttt{\_modules} and \texttt{\_parameters} dictionaries. This allows for a number of useful recursive utilities:
+\begin{itemize}
+	\item \texttt{parameters()} iterates over all parameters of the module and all of its descendants.
+	\item \texttt{named\_parameters()} does the same, but keeps hierarchical names such as \texttt{layer1.weight}.
+	\item \texttt{state\_dict()} returns a flat dictionary from parameter names to their data arrays.\\
+	\texttt{load\_state\_dict()} loads these values back into a fitting existing model. Those two methods allow for model serialisation by saving and reloading weights.
+	\item \texttt{train()} and \texttt{eval()} propagate the training mode recursively through all submodules.
+	\item \texttt{zero\_grad()} clears gradients from all model \texttt{Parameter}s.
+\end{itemize}
 
 
 
-\section{Performance}
-Full Mnist MLP ($28^2 \rightarrow 256 \rightarrow 128 \rightarrow 10$), 100 epochs, lr=0.05, momentum=0.9, wd=1e-4, nesterov=True: christorch 16:32min, pytorch: 2:19min
+\subsection{Optimizer}
+The optimizer is responsible for updating the model parameters after the gradients have been computed by autograd. \emph{christorch} provides an \texttt{Optimizer} base class and a concrete implementation of stochastic gradient descent in the \texttt{SGD} class.\\
 
+The \texttt{Optimizer} base class stores parameters in parameter groups together with their associated hyperparameters. Each group contains a set of parameters along with configuration values such as the learning rate, momentum, or weight decay. During optimization, the update rule is applied separately to each parameter group using its corresponding hyperparameters.
+
+This design makes it possible to train different subsets of parameters with different optimization settings. For example, one might use a smaller learning rate for pretrained layers while training newly added layers with a larger one, or apply weight decay only to certain parameters such as weights but not biases.\\
+
+The implemented \texttt{SGD} optimizer supports the most important standard features: learning rate, momentum, dampening, weight decay, and Nesterov momentum. During \texttt{step()}, it iterates over all parameters with gradients and updates them accordingly. The update is executed inside a \texttt{no\_grad()} block so that parameter updates are not recorded in the computation graph.
+
+\subsection{Data loading}
+The data loading part is based on the abstract \texttt{Dataset} class, which defines the methods \texttt{\_\_len\_\_} and \texttt{\_\_getitem\_\_}. On top of that, the project contains a \texttt{TensorDataset} for wrapping one or more tensors, as well as \texttt{Subset} and \texttt{ConcatDataset} for working with dataset views and combinations. The helper function \texttt{random\_split()} can be used to split a dataset into non-overlapping parts.\\
+
+For iterating over data, the project provides \texttt{SequentialSampler} and \texttt{RandomSampler}. The \texttt{DataLoader} then turns the samples into mini-batches. It supports batching, optional shuffling, dropping the last incomplete batch, and a custom \texttt{collate\_fn}. The default collation logic already handles tensors, NumPy arrays, numbers, dictionaries, and sequences, which is enough for the examples in the project.
+
+
+\section{Examples}\label{sec:examples}
+
+Under \texttt{/examples} there are three notebooks available showcasing the use of \emph{christorch} in various levels of complexity:
+\begin{enumerate}
+	\item \texttt{1d\_derivative.ipynb} shows how to compute a derivative like
+		$$\frac{\partial}{\partial x} (x-2)(x+1) x$$
+		using only the core tensor package.
+	\item \texttt{mlp.ipynb} shows, how to train a simple MLP using the \texttt{nn} package on the map
+		$$f\colon [0,1]^2 \rightarrow \mathbb R, \quad (x,y) \mapsto x^2 + y.$$
+		To make this example as lightweight and explicit as possible, the SGD update steps are done manually in code instead of using \texttt{optim.SGD} and data is being handled directly without using the \texttt{data} package.\\
+		In training, the loss drops form an initial MSE of $\approx 4$ down to $\approx 0.007$ after 1000 epochs, while the validation MSE stagnates at $\approx 0.68$. Although this is a slight case of overfitting, we can see that the model and \emph{christorch} framework are working as intended.
+\item \label{item:mnist_example}\texttt{mnist.ipynb} demonstrates how to use the different components of the \emph{christorch} framework for a more realistic task: handwritten digit recognition on the MNIST dataset. MNIST is a widely used benchmark dataset consisting of $70{,}000$ grayscale images of handwritten digits ($0$--$9$), each of size $28 \times 28$ pixels. The task is to train a model that maps an input image to one of ten digit classes.
+
+The notebook begins by loading the dataset and splitting it into a training and test dataset. The training dataset is then further divided into a training and validation set using the \texttt{random\_split} function at a ratio of $9:1$. Each split is wrapped in a \texttt{DataLoader}, which handles batching and shuffling of the data during training.
+
+For the model, a subclass of \texttt{Module} called \texttt{MLP} is defined. This demonstrates how custom models can be implemented within the framework by composing existing layers inside a new module.
+
+A custom multi-layer perceptron model \texttt{MLP} is implemented as subclass of \texttt{Module}. It is used with layer sizes $28^2 \rightarrow 256 \rightarrow 128 \rightarrow 10$ and \texttt{ReLU} nonlinearities.
+
+For optimization, the \texttt{nn.SGD} optimizer is used with:
+$$\texttt{lr $=0.01$, momentum $=0.9$, dampening$=0$, weight\_decay $=10^{-4}$, nesterov=True}$$
+
+The training loop closely follows the one shown in the previous example: for each batch the model computes predictions, the loss is evaluated, gradients are computed via automatic differentiation, and the optimizer updates the model parameters. Then the validation loss is computed. Over $40$ epochs, the loss curve in figure \ref{fig:mnist_loss} is achieved.
+
+The resulting model achieved an accuracy of \textbf{98\%} on the test set.
+
+\begin{figure}
+	\centering
+	\includegraphics[width=0.4\textwidth]{figures/mnist_loss.png}
+	\caption{Cross-Entropy Loss curve for MLP on MNIST}
+	\label{fig:mnist_loss}
+\end{figure}
+
+\end{enumerate}
+
+
+\section{Performance and comparison with \emph{pytorch}}
+
+To evaluate the performance of \emph{christorch}, we examine Example~\ref{item:mnist_example} from Section~\ref{sec:examples} in greater detail:\\
+
+ A timed run showed that the training loop extended to 100 epochs required \textbf{15:32 minutes} to complete.
+
+Due to the similar API design, implementing the same model and training procedure in \emph{PyTorch} required only minimal modifications, essentially limited to replacing the import statements. For a fair comparison, the PyTorch implementation was also trained on the CPU. In this setting, the training loop completed in \textbf{2:36 minutes}.
+
+Thus, \emph{christorch} is considerably slower than PyTorch, although the difference remains within the same order of magnitude.\\
+
+To identify potential performance bottlenecks, the training loop was profiled using \texttt{cProfile}. The profiling results show that approximately \textbf{71\%} of the runtime is spent in the backward pass, \textbf{13\%} in the forward pass, and \textbf{7\%} in \texttt{optimizer.step}. These proportions are consistent with expectations and do not indicate any major inefficiencies in the implementation.
+
+The only noticeable overhead occurs in the dataloader's \texttt{\_\_getitem\_\_} method, which accounts for roughly \textbf{8\%} of the runtime. However, this overhead is relatively small and does not significantly affect the overall performance, so no further optimization was pursued.\\
+
+The full profiling output is provided in the project repository for reproducibility. It can be found in the \texttt{benchmarks/profiling} directory, together with the script that was profiled using \texttt{cProfile}. All experiments were executed on a Macbbok Pro with an M1-Pro chip,
+16\,GB RAM, running Macos Tahoe 26.4 and Python 3.12.12.
+
+
+\section{Dev Tools Used in the Project}
+
+\subsection{Documentation}
+
+The project documentation was created with Sphinx in the \texttt{docs/} directory. The source files were written in reStructuredText and organized around a main index page that links both the user-oriented examples and the API reference. To generate the documentation, run \texttt{make html} in the \texttt{docs} folder. The resulting documentation is then available under
+
+\noindent\texttt{docs/build/html/index.html} and provides a structured overview of the library together with reference material generated automatically from the docstrings inside the source code.\\
+
+\subsection{Ruff}
+Ruff was used as the main linting and formatting tool. The configuration is stored in the project configuration file. I mainly used it to keep the code style consistent and to catch smaller problems early, such as import-order issues or code patterns that are easy to overlook.
+
+\subsection{Pytest}
+Pytest was the main testing tool in the project. The repository currently contains 112 tests covering tensor basics, autograd, in-place behavior, neural network modules, optimizers, and data loading. This proved particularly useful for validating the autograd implementation, where small mistakes in backward rules can be difficult to detect without explicit tests.
+
+\subsection{Git and GitLab pipelines}
+Git was used for version control during the project.
+
+The repository also contains a GitLab CI pipeline. It has three stages: \texttt{lint}, \texttt{test}, and \texttt{pages}. In the lint stage, Ruff is run with \texttt{ruff check .} and \texttt{ruff format --check .}. In the test stage, pytest is run together with coverage reporting. In the pages stage, the Sphinx documentation is built and published to \url{https://c.barth01.pages.gwdg.de/christorch25-26-barth/} with GitLab Pages when the main branch is updated.
+
+
+\section{Limitations and Possible Extensions}
+The current version of christorch is already enough to demonstrate the main ideas of a deep-learning framework, but it still has several limitations.
+
+The most obvious one is performance. Because the implementation is based on NumPy and Python code, it is not suitable for larger workloads. The second limitation is feature coverage. The framework already has enough for simple MLP experiments, but it does not yet include things like convolutions, recurrent layers, batch normalization or more sophisticated optimisers like Adam.
+
+\section*{Statement on AI Usage}
+Artificial intelligence tools were used during the development of this project to support parts of the workflow.
+ChatGPT was primarily used as a discussion partner for exploring design choices, identifying and understanding potential bugs, and drafting small code snippets. These suggestions were subsequently reviewed and manually adjusted where necessary. The automated tests included in the project were initially generated by ChatGPT.
+ChatGPT was also used to assist in drafting the written report. However, the overall structure, organization, and substantive content of the report were determined and developed by the author.
+Additionally, ChatGPT Codex was used to build the data package.
+All outputs produced with AI assistance were reviewed and integrated by myself.
+\begin{thebibliography}{9}
+
+\bibitem{baydin2018automatic}
+Atilim G\"unes Baydin, Barak A. Pearlmutter, Alexey Andreyevich Radul, and Jeffrey Mark Siskind.
+\newblock Automatic differentiation in machine learning: a survey.
+\newblock \emph{Journal of Machine Learning Research}, 18(153): sections 2,3, 2018.
+
+\bibitem{griewank2008evaluating}
+Andreas Griewank and Andrea Walther.
+\newblock \emph{Evaluating Derivatives: Principles and Techniques of Algorithmic Differentiation}.
+\newblock SIAM, second edition, 2008.
+
+\bibitem{harris2020array}
+Charles R. Harris et al.
+\newblock Array programming with NumPy.
+\newblock \emph{Nature}, 585:357--362, 2020.
+
+
+\bibitem{paszke2019pytorch}
+Adam Paszke et al.
+\newblock PyTorch: An imperative style, high-performance deep learning library.
+\newblock In \emph{Advances in Neural Information Processing Systems 32}, pages 8024--8035, 2019.
+
+\bibitem{ruder2016overview}
+Sebastian Ruder.
+\newblock An overview of gradient descent optimization algorithms.
+\newblock arXiv:1609.04747, 2016.
+
+\end{thebibliography}
 
 \end{document}
