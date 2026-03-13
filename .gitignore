@@ -300,4 +300,4 @@ pyrightconfig.json
 /examples/data/train-images.idx3-ubyte
 /examples/data/train-labels.idx1-ubyte
 /examples/weights/
-/profiling/
+/benchmarks/profiling/
