@@ -13,9 +13,9 @@ class Optimizer:
         self.param_groups: List[Dict[str, Any]] = []
 
         if isinstance(parameters, list) and len(parameters) > 0 and isinstance(parameters[0], dict):
-            param_groups = parameters
+            param_groups = parameters  # parameters have been passed group-wise as a collection of dicts
         else:
-            param_groups = [{'params': parameters}]
+            param_groups = [{'params': parameters}]  # parameters have been passed raw w.o. custom hyperparams
 
         for param_group in param_groups:
             self.add_param_group(param_group)

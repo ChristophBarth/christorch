@@ -59,7 +59,7 @@ cd docs
 make html
 ```
 
-Generated HTML is available at https://christorch25-26-barth-f8566b.pages.gwdg.de.
+Generated HTML is available at https://c.barth01.pages.gwdg.de/christorch25-26-barth/.
 
 ## GitLab Pages (Auto-Published Docs)
 
